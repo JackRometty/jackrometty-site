@@ -176,7 +176,7 @@ details p{margin-top:10px;color:var(--ink2);font-size:15.5px}
 .bn{display:none;padding-top:4px;font:500 14px var(--mono);color:var(--red)}
 .robot{margin-top:18px;font-size:15px;color:var(--muted)}
 .robot a{font-weight:600}
-.copy{border:0;cursor:pointer;font:600 15px var(--sans)}
+.copy{min-height:44px;border:0;cursor:pointer;font:600 15px var(--sans)}
 .copy::after{content:""}
 .plain{margin-top:24px;padding:20px;max-height:70vh;overflow:auto;background:var(--paper2);border:1px solid var(--rule);font:13.5px/1.6 var(--mono);color:var(--ink2);white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:860px){.pushhead{grid-template-columns:minmax(0,1fr)}.pushhead .count{grid-column:auto}.bn{grid-column:1/-1}}
