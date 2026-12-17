@@ -16,7 +16,7 @@
 <body>
 <header class="top wrap">
 <a class="name" href="../">Jack Rometty</a>
-<nav aria-label="Main"><a href="../index.html#work">Work</a><a href="../workbench/" aria-current="page">Workbench</a><a href="../now/">Now</a><a href="mailto:jwrometty@gmail.com">Email</a></nav>
+<nav aria-label="Main"><a href="../index.html#work">Work</a><a href="../workbench/" aria-current="page">Workbench</a><a href="../now/">Now</a><a href="../robots/">For robots</a><a href="mailto:jwrometty@gmail.com">Email</a></nav>
 </header>
 <main>
 
@@ -25,56 +25,19 @@
 <div class="wrap">
 <p class="kicker">Workbench</p>
 <h1>How I build with AI, one project at a time.</h1>
-<p class="lede">I've been making things with AI since 2023. In 2027 I'm going all in: one or two new builds a week, testing every new tool, writing down what each one taught me. Not because I want to be "the AI guy". I just love making stuff.</p>
+<p class="lede">Everything I make with AI, as I make it. Not because I want to be "the AI guy". I just love making stuff.</p>
 </div>
 </section>
-<section class="band log">
+<section class="band push">
 <div class="wrap">
-<div class="yearhead"><h2>2027</h2><p class="count"><b>0</b> builds so far. Build 1 of 2027 lands the week of January 4.</p></div>
-<div class="yearhead"><h2>2026</h2><p class="count">The warm-up, newest first.</p>
-<label class="sw"><input type="checkbox" id="show-dropped"><span>Show dropped ideas and sketches (5)</span></label></div>
-<ol class="entries" id="entries"><li class="entry" id="blown">
-<time datetime="2026-12-15">Dec 15</time>
-<div class="th"><img src="../img/blown.jpg" alt="" loading="lazy"></div>
-<div class="eb">
-<div class="eh"><h3>Blown: a San Diego surf atlas</h3><span class="st wip">Building</span></div>
-<p>Every surf break in San Diego County, as one scroll down the real coastline.</p>
-<p class="learn"><b>Learned:</b> My first version, a list beside a map, felt claustrophobic.</p>
-<div class="acts"><a class="try" href="https://jackrometty.github.io/blown/">Earlier satellite version</a><a href="blown/">Full case study</a></div>
-<details><summary>Quick case study</summary><p>Trestles at the top, the Mexican border at the bottom. A red dot rides the real shoreline as you scroll and only the break under it opens. The ocean is a living painting driven by real swell, wind and tide data, refreshed twice a day. Surf apps are forecasts. I wanted a reference atlas that feels like an illustrated map you&#x27;d frame, starting at the break near my place.</p><p>Claude mapped about 150 breaks plus the unnamed stretches between them, built the scroll engine and the ocean renderer, and keeps the spec doc current. Next: watercolor landmarks I&#x27;ll generate from one fixed style prompt.</p></details>
+<div class="pushhead">
+<h2>2027: all in.</h2>
+<p>One or two builds a week, all year, starting January 4. Everything here is on the bench for the 2027 push. Each one gets a short case study: what it is, why I made it, what the AI did, and what I learned.</p>
+<p class="count"><b>9</b> on the bench · <b>0</b> shipped so far</p>
 </div>
-</li><li class="entry" id="north-pb-weather">
-<time datetime="2026-12-15">Dec 15</time>
-<div class="th g"><svg viewBox="0 0 120 100" class="gl" aria-hidden="true"><rect x="32" y="16" width="56" height="76" rx="12"/><circle class="r" cx="60" cy="44" r="9"/><path d="M44 68h32M50 78h20"/></svg></div>
-<div class="eb">
-<div class="eh"><h3>North PB Weather</h3><span class="st live">Shipped</span></div>
-<p>A weather widget that tells me what it&#x27;s like out here in one plain sentence.</p>
-<p class="learn"><b>Learned:</b> When you build for an audience of one, the cut list matters most: no humidity, no pressure, no 10-day.</p>
-<div class="acts"><span class="try off">Try link soon</span><a href="north-pb-weather/">Full case study</a></div>
-<details><summary>Quick case study</summary><p>Weather for one point near the ocean in Pacific Beach: the temperature now, morning, afternoon and evening, sunblock hours, a rain check for the bay, and sunset. Weather apps tell me the temperature. I wanted &#x27;Chilly 54° now, 71° by 2. Gray till 10.&#x27;</p><p>Claude built it as a Claude iPhone widget on free Open-Meteo data, refreshing about every 30 minutes.</p></details>
-</div>
-</li><li class="entry" id="fish-release-cards">
-<time datetime="2026-12-15">Dec 15</time>
-<div class="th g"><svg viewBox="0 0 120 100" class="gl" aria-hidden="true"><path d="M18 58c16-20 48-24 70 0-22 24-54 20-70 0z"/><path d="M88 58l18-14v28z"/><circle class="r" cx="36" cy="55" r="2.5"/></svg></div>
-<div class="eb">
-<div class="eh"><h3>Mission Bay fish release cards</h3><span class="st wip">Building</span></div>
-<p>Laminated fish ID and release cards that clip to my paddleboard.</p>
-<p class="learn"><b>Learned:</b> AI is great at the research.</p>
-<div class="acts"><span class="try off">Try link soon</span><a href="fish-release-cards/">Full case study</a></div>
-<details><summary>Quick case study</summary><p>Flip-ring cards for the bay&#x27;s common catches: how to tell each fish apart, how to handle it, and how to release it under California rules. Quick answers with wet hands, on the water, without a phone.</p><p>Claude researched and verified the ID marks, handling and fishing rules into a sourced fact sheet, and wrote 18 image prompts for the card art. Art is next.</p></details>
-</div>
-</li><li class="entry" id="la-jolla-cove-chat">
-<time datetime="2026-12-14">Dec 14</time>
-<div class="th g"><svg viewBox="0 0 120 100" class="gl" aria-hidden="true"><path d="M14 26h56v32H34l-12 10V58h-8z"/><path d="M50 50h56v30h-8v10l-12-10H50z"/><circle class="r" cx="78" cy="66" r="2.5"/></svg></div>
-<div class="eb">
-<div class="eh"><h3>La Jolla Cove Chat</h3><span class="st wip">Prototype</span></div>
-<p>A live group chat of the real animals at La Jolla Cove.</p>
-<p class="learn"><b>Learned:</b> Comedy needs a smart writer, so the writer is Claude, not a tiny local model.</p>
-<div class="acts"><span class="try off">Try link soon</span><a href="la-jolla-cove-chat/">Full case study</a></div>
-<details><summary>Quick case study</summary><p>22 animals, from sea lions and a harbor seal to pelicans, garibaldi, an octopus and a moray, chatting in real time. Low-brain and funny, but every personality is true to its species. The prototype plays one hand-written sunset hour, 392 messages, and drops you in at a random minute. I pictured my sister&#x27;s iPad by the window while her kid watches the backyard animals &#x27;talk&#x27;. Then: make it work for any place with animals.</p><p>Claude writes the voices and the lore. The planned engine is an hourly Claude task that reads the real tide, weather and sunset, writes the next hour of chat, and advances running storylines that last for days.</p></details>
-</div>
-</li><li class="entry" id="mission-bay-daily">
-<time datetime="2026-12-13">Dec 13</time>
+<label class="sw"><input type="checkbox" id="show-dropped"><span>Show dropped ideas and sketches (5)</span></label>
+<ol class="entries" id="entries"><li class="entry" id="mission-bay-daily">
+<span class="bn"></span>
 <div class="th"><img src="../img/mission-bay-daily.jpg" alt="" loading="lazy"></div>
 <div class="eb">
 <div class="eh"><h3>Mission Bay Daily</h3><span class="st live">Live</span></div>
@@ -84,7 +47,7 @@
 <details><summary>Quick case study</summary><p>A conditions board for Mission Bay in San Diego. Pick fishing, paddleboarding, kayaking, swimming, sailing or boating and get a verdict for right now, the best window for each of the next seven days, and where on the bay to go. The home screen is a sun arc with six rings, one per activity: the brighter the arc, the better the hour. I paddle the bay with my dog Apollo, fish it, and take friends out. Every trip started with five tabs of tide, wind and weather. I wanted one honest answer.</p><p>Claude built the site and the scoring from my design direction. A nightly Claude scheduled task pulls fresh tide, wind and weather data, commits it to GitHub, and the site redeploys on Netlify on its own.</p></details>
 </div>
 </li><li class="entry" id="delete-my-old-accounts">
-<time datetime="2026-12-13">Dec 13</time>
+<span class="bn"></span>
 <div class="th g"><svg viewBox="0 0 120 100" class="gl" aria-hidden="true"><rect x="20" y="30" width="80" height="52" rx="2"/><path d="M20 32l40 30 40-30"/><path class="r" d="M82 64l16 16M98 64L82 80"/></svg></div>
 <div class="eb">
 <div class="eh"><h3>Delete My Old Accounts</h3><span class="st wip">Building</span></div>
@@ -93,8 +56,28 @@
 <div class="acts"><span class="try off">Try link soon</span><a href="delete-my-old-accounts/">Full case study</a></div>
 <details><summary>Quick case study</summary><p>Claude scanned my inbox and found 646 accounts tied to my email. I sort keep or delete; deletion requests go out under California&#x27;s privacy law (CCPA), and a tracker page shows who complies before the 45-day deadline. Public launch: January 5, 2027. Years of sign-ups means years of exposure: 39 of those companies had been breached. I wanted a smaller digital footprint without logging in to 600 sites.</p><p>Claude did the inventory from Gmail, checks each company&#x27;s privacy contact, drafts every request for me to send, logs the replies and builds the tracker page. It&#x27;s also packaging the process as a Claude skill anyone can run on their own inbox.</p></details>
 </div>
+</li><li class="entry" id="blown">
+<span class="bn"></span>
+<div class="th"><img src="../img/blown.jpg" alt="" loading="lazy"></div>
+<div class="eb">
+<div class="eh"><h3>Blown: a San Diego surf atlas</h3><span class="st wip">Building</span></div>
+<p>Every surf break in San Diego County, as one scroll down the real coastline.</p>
+<p class="learn"><b>Learned:</b> My first version, a list beside a map, felt claustrophobic.</p>
+<div class="acts"><a class="try" href="https://jackrometty.github.io/blown/">Earlier satellite version</a><a href="blown/">Full case study</a></div>
+<details><summary>Quick case study</summary><p>Trestles at the top, the Mexican border at the bottom. A red dot rides the real shoreline as you scroll and only the break under it opens. The ocean is a living painting driven by real swell, wind and tide data, refreshed twice a day. Surf apps are forecasts. I wanted a reference atlas that feels like an illustrated map you&#x27;d frame, starting at the break near my place.</p><p>Claude mapped about 150 breaks plus the unnamed stretches between them, built the scroll engine and the ocean renderer, and keeps the spec doc current. Next: watercolor landmarks I&#x27;ll generate from one fixed style prompt.</p></details>
+</div>
+</li><li class="entry" id="la-jolla-cove-chat">
+<span class="bn"></span>
+<div class="th g"><svg viewBox="0 0 120 100" class="gl" aria-hidden="true"><path d="M14 26h56v32H34l-12 10V58h-8z"/><path d="M50 50h56v30h-8v10l-12-10H50z"/><circle class="r" cx="78" cy="66" r="2.5"/></svg></div>
+<div class="eb">
+<div class="eh"><h3>La Jolla Cove Chat</h3><span class="st wip">Prototype</span></div>
+<p>A live group chat of the real animals at La Jolla Cove.</p>
+<p class="learn"><b>Learned:</b> Comedy needs a smart writer, so the writer is Claude, not a tiny local model.</p>
+<div class="acts"><span class="try off">Try link soon</span><a href="la-jolla-cove-chat/">Full case study</a></div>
+<details><summary>Quick case study</summary><p>22 animals, from sea lions and a harbor seal to pelicans, garibaldi, an octopus and a moray, chatting in real time. Low-brain and funny, but every personality is true to its species. The prototype plays one hand-written sunset hour, 392 messages, and drops you in at a random minute. I pictured my sister&#x27;s iPad by the window while her kid watches the backyard animals &#x27;talk&#x27;. Then: make it work for any place with animals.</p><p>Claude writes the voices and the lore. The planned engine is an hourly Claude task that reads the real tide, weather and sunset, writes the next hour of chat, and advances running storylines that last for days.</p></details>
+</div>
 </li><li class="entry" id="plot-america">
-<time datetime="2026-12-12">Dec 12</time>
+<span class="bn"></span>
 <div class="th g"><svg viewBox="0 0 120 100" class="gl" aria-hidden="true"><path d="M16 20v66h92"/><path d="M20 76l20-14 16 6 20-22 14 4 14-20" stroke-dasharray="3 5"/><path class="r" d="M20 70l20-6 16-14 20 6 14-20 14 2"/></svg></div>
 <div class="eb">
 <div class="eh"><h3>Plot America</h3><span class="st wip">Coming Jan 2027</span></div>
@@ -103,18 +86,8 @@
 <div class="acts"><span class="try off">Try link soon</span><a href="plot-america/">Full case study</a></div>
 <details><summary>Quick case study</summary><p>Each day there&#x27;s one chart with the line missing. You draw how you think it goes, then the real data draws over yours. I love civic data and I love daily games. Guessing first makes the real number stick.</p><p>Claude built the game and helps find and check each day&#x27;s data.</p></details>
 </div>
-</li><li class="entry" id="bay-records">
-<time datetime="2026-12-12">Dec 12</time>
-<div class="th"><img src="../img/bay-records.jpg" alt="" loading="lazy"></div>
-<div class="eb">
-<div class="eh"><h3>Bay Records 2027</h3><span class="st live">Shipped</span></div>
-<p>A one-page record sheet for a Saturday fishing challenge with friends.</p>
-<p class="learn"><b>Learned:</b> Not everything needs to be an app.</p>
-<div class="acts"><span class="try off">Try link soon</span><a href="bay-records/">Full case study</a></div>
-<details><summary>Quick case study</summary><p>Species, record length, holder and date, tally. Beat the record, take the line. Folds into a gallon Ziploc on the board. I&#x27;m hanging out with a different friend every Saturday in 2027. A record sheet turns a slow morning into a competition.</p><p>Claude picked the bay&#x27;s likely species and laid out the printable PDF.</p></details>
-</div>
 </li><li class="entry" id="r2-home-base">
-<time datetime="2026-12-05">Dec 5</time>
+<span class="bn"></span>
 <div class="th g"><svg viewBox="0 0 120 100" class="gl" aria-hidden="true"><path d="M14 32h30l8 8h54v46H14z"/><path d="M14 48h92"/></svg></div>
 <div class="eb">
 <div class="eh"><h3>R2, my AI home base</h3><span class="st live">Running daily</span></div>
@@ -123,48 +96,58 @@
 <div class="acts"><span class="try off">Try link soon</span><a href="r2-home-base/">Full case study</a></div>
 <details><summary>Quick case study</summary><p>One folder of plain notes is the source of truth, plus Gmail, Google Calendar and Todoist. It files receipts, keeps the recipes I rate, drafts messages for my side job managing an apartment building, and keeps this list of projects. A Home Screen widget opens it. I wanted an assistant that remembers. Notes in a folder beat chat history: I can read them, fix them, and every new conversation starts informed.</p><p>Claude reads the folder before answering, saves what I tell it to the right file, drives my browser for sites with no connector, and only drafts what goes out. I hit send.</p></details>
 </div>
-</li><li class="entry" id="controller-jam">
-<time datetime="2026-10-22">Oct 22</time>
-<div class="th g"><svg viewBox="0 0 120 100" class="gl" aria-hidden="true"><path d="M30 40h60c12 0 18 26 14 38-3 9-12 9-18 1l-8-9H42l-8 9c-6 8-15 8-18-1-4-12 2-38 14-38z"/><path d="M38 52v12M32 58h12"/><circle class="r" cx="82" cy="56" r="3"/></svg></div>
+</li><li class="entry" id="north-pb-weather">
+<span class="bn"></span>
+<div class="th g"><svg viewBox="0 0 120 100" class="gl" aria-hidden="true"><rect x="32" y="16" width="56" height="76" rx="12"/><circle class="r" cx="60" cy="44" r="9"/><path d="M44 68h32M50 78h20"/></svg></div>
 <div class="eb">
-<div class="eh"><h3>Controller Jam</h3><span class="st wip">Prototype</span></div>
-<p>Testing your new game controller accidentally turns you into a band conductor.</p>
-<p class="learn"><b>Learned:</b> The same AI tools filling the world with slop can bring some magic back: strange little things that exist because someone had a few spare hours.</p>
-<div class="acts"><a class="try" href="https://www.linkedin.com/feed/update/urn%3Ali%3AugcPost%3A7519113971220688897">See the post</a><a href="controller-jam/">Full case study</a></div>
-<details><summary>Quick case study</summary><p>Press A. Then B. Suddenly you&#x27;re playing melody, chords and rhythm. Everything stays in key and on the beat, so you can&#x27;t play a wrong note. Works with any controller. I miss software with little surprises, where someone poured love into a forgotten corner just to make you smile. Made while bored on a flight.</p><p>Claude wrote the music engine and the controller input. I designed the moments.</p></details>
+<div class="eh"><h3>North PB Weather</h3><span class="st live">Shipped</span></div>
+<p>A weather widget that tells me what it&#x27;s like out here in one plain sentence.</p>
+<p class="learn"><b>Learned:</b> When you build for an audience of one, the cut list matters most: no humidity, no pressure, no 10-day.</p>
+<div class="acts"><span class="try off">Try link soon</span><a href="north-pb-weather/">Full case study</a></div>
+<details><summary>Quick case study</summary><p>Weather for one point near the ocean in Pacific Beach: the temperature now, morning, afternoon and evening, sunblock hours, a rain check for the bay, and sunset. Weather apps tell me the temperature. I wanted &#x27;Chilly 54° now, 71° by 2. Gray till 10.&#x27;</p><p>Claude built it as a Claude iPhone widget on free Open-Meteo data, refreshing about every 30 minutes.</p></details>
 </div>
-</li><li class="entry" id="tomato-tutorial">
-<time datetime="2026-04-20">Apr 20</time>
-<div class="th g"><svg viewBox="0 0 120 100" class="gl" aria-hidden="true"><circle cx="60" cy="62" r="24"/><path class="r" d="M60 38c-6-7-14-7-18-4 6 0 11 2 18 4zm0 0c6-7 14-7 18-4-6 0-11 2-18 4zm0 0v-9"/></svg></div>
+</li><li class="entry" id="fish-release-cards">
+<span class="bn"></span>
+<div class="th g"><svg viewBox="0 0 120 100" class="gl" aria-hidden="true"><path d="M18 58c16-20 48-24 70 0-22 24-54 20-70 0z"/><path d="M88 58l18-14v28z"/><circle class="r" cx="36" cy="55" r="2.5"/></svg></div>
 <div class="eb">
-<div class="eh"><h3>Tomato grow-bag tutorial</h3><span class="st live">Shipped</span></div>
-<p>An interactive tomato-growing guide, made as a gift for my sister&#x27;s family.</p>
-<p class="learn"><b>Learned:</b> Gifts are a great brief: one real audience and a clear finish line.</p>
-<div class="acts"><a class="try" href="https://www.linkedin.com/feed/update/urn%3Ali%3Ashare%3A7452004971098640384">See the post</a><a href="tomato-tutorial/">Full case study</a></div>
-<details><summary>Quick case study</summary><p>A step-by-step grow-bag tutorial with one-click Amazon wishlists for different tomato types, and a section just for my nephew on how he can help. Busy young family, classic backyard hobby, shiny new AI design tool. Coach, put me in.</p><p>Built with Claude Design the week it came out.</p></details>
+<div class="eh"><h3>Mission Bay fish release cards</h3><span class="st wip">Building</span></div>
+<p>Laminated fish ID and release cards that clip to my paddleboard.</p>
+<p class="learn"><b>Learned:</b> AI is great at the research.</p>
+<div class="acts"><span class="try off">Try link soon</span><a href="fish-release-cards/">Full case study</a></div>
+<details><summary>Quick case study</summary><p>Flip-ring cards for the bay&#x27;s common catches: how to tell each fish apart, how to handle it, and how to release it under California rules. Quick answers with wet hands, on the water, without a phone.</p><p>Claude researched and verified the ID marks, handling and fishing rules into a sourced fact sheet, and wrote 18 image prompts for the card art. Art is next.</p></details>
+</div>
+</li><li class="entry" id="bay-records">
+<span class="bn"></span>
+<div class="th"><img src="../img/bay-records.jpg" alt="" loading="lazy"></div>
+<div class="eb">
+<div class="eh"><h3>Bay Records 2027</h3><span class="st live">Shipped</span></div>
+<p>A one-page record sheet for a Saturday fishing challenge with friends.</p>
+<p class="learn"><b>Learned:</b> Not everything needs to be an app.</p>
+<div class="acts"><span class="try off">Try link soon</span><a href="bay-records/">Full case study</a></div>
+<details><summary>Quick case study</summary><p>Species, record length, holder and date, tally. Beat the record, take the line. Folds into a gallon Ziploc on the board. I&#x27;m hanging out with a different friend every Saturday in 2027. A record sheet turns a slow morning into a competition.</p><p>Claude picked the bay&#x27;s likely species and laid out the printable PDF.</p></details>
 </div>
 </li><li class="entry dropped" hidden>
-<time datetime="2026-12-14">Dec 14</time>
+<span class="bn"></span>
 <div class="th g"><svg viewBox="0 0 120 100" class="gl" aria-hidden="true"><path d="M30 30l60 50M90 30L30 80" stroke-dasharray="4 6"/></svg></div>
 <div class="eb"><div class="eh"><h3>Gmail Wrapped</h3><span class="st drop">Dropped</span></div>
 <p>A year-in-review of your inbox, like the music-app recaps.</p><p class="learn"><b>Learned:</b> Good build, no spark. That became my test: if it doesn&#x27;t make me go &#x27;oh, now it&#x27;s worth it&#x27;, it&#x27;s out.</p></div>
 </li><li class="entry dropped" hidden>
-<time datetime="2026-12-12">Dec 12</time>
+<span class="bn"></span>
 <div class="th g"><svg viewBox="0 0 120 100" class="gl" aria-hidden="true"><path d="M30 30l60 50M90 30L30 80" stroke-dasharray="4 6"/></svg></div>
 <div class="eb"><div class="eh"><h3>Go Bag 2.0</h3><span class="st drop">Shelved</span></div>
 <p>A rebuild of my most popular tool, the Go Bag Builder.</p><p class="learn"><b>Learned:</b> It works, but it doesn&#x27;t have the spark yet. Shelved until it does.</p></div>
 </li><li class="entry dropped" hidden>
-<time datetime="2026-11-01">Nov 1</time>
+<span class="bn"></span>
 <div class="th g"><svg viewBox="0 0 120 100" class="gl" aria-hidden="true"><path d="M30 30l60 50M90 30L30 80" stroke-dasharray="4 6"/></svg></div>
 <div class="eb"><div class="eh"><h3>Battle Grid</h3><span class="st drop">Sketch</span></div>
 <p>A pixel-art strategy game: raise a band of rebels and turn enemies to your side.</p><p class="learn"><b>Learned:</b> Fun to prototype; a full game is a bigger bite than a week.</p></div>
 </li><li class="entry dropped" hidden>
-<time datetime="2026-11-01">Nov 1</time>
+<span class="bn"></span>
 <div class="th g"><svg viewBox="0 0 120 100" class="gl" aria-hidden="true"><path d="M30 30l60 50M90 30L30 80" stroke-dasharray="4 6"/></svg></div>
 <div class="eb"><div class="eh"><h3>Spoken Isles</h3><span class="st drop">Sketch</span></div>
 <p>Point at a map and say what should be there. It paints the terrain.</p><p class="learn"><b>Learned:</b> Voice plus pointing feels magical when it works.</p></div>
 </li><li class="entry dropped" hidden>
-<time datetime="2026-11-01">Nov 1</time>
+<span class="bn"></span>
 <div class="th g"><svg viewBox="0 0 120 100" class="gl" aria-hidden="true"><path d="M30 30l60 50M90 30L30 80" stroke-dasharray="4 6"/></svg></div>
 <div class="eb"><div class="eh"><h3>Gridmind</h3><span class="st drop">Sketch</span></div>
 <p>Type a topic, like &#x27;cheeses of France&#x27;, and get a table about it.</p><p class="learn"><b>Learned:</b> Useful, but not surprising. No spark yet.</p></div>
@@ -173,9 +156,9 @@
 </section>
 <section class="band early" id="earlier">
 <div class="wrap">
-<h2 class="sh">Tools I made, 2023 to 2025</h2>
-<p class="lede">Back then AI tools were just budding, and these were my first demos: rough, one-off, mostly built on Replit with early OpenAI models. They're not polished. They are proof I've been building in this world for years.</p>
-<div class="yr"><h3>2025</h3><ul><li><div><b>Go Bag Builder</b><em>Went viral</em></div><p>A free tool that builds a FEMA-based go-bag list, loads it into your Amazon cart and skips what you own.</p><span>Replit agent · <a href="https://gobag.replit.app/">Open</a></span></li><li><div><b>AI crypto honeypot</b></div><p>Ten $2 crypto wallets, one seed phrase dropped into each of ten chat apps, and a live page watching for theft.</p><span>Cursor, Claude 3.7 Sonnet · <a href="https://www.linkedin.com/feed/update/urn%3Ali%3Ashare%3A7303069607756476416">Post</a></span></li><li><div><b>Small business website</b></div><p>A pet groomer&#x27;s site rebuilt with only an AI agent: an audit, then 26 homepage designs in 5 minutes.</p><span>Replit agent · <a href="https://www.linkedin.com/feed/update/urn%3Ali%3Ashare%3A7358156105857855488">Post</a></span></li><li><div><b>Figma Asteroids</b></div><p>A hackathon remix where the rocks are Figma logos, with sound effects made by prompting.</p><span>Figma Make · <a href="https://www.linkedin.com/feed/update/urn%3Ali%3Ashare%3A7373405348793278464">Post</a></span></li><li><div><b>Bonfire cookbook</b></div><p>A 16-page beach bonfire cookbook, every page one-shot generated, plus a mock brand to sell it.</p><span>GPT-4o images · <a href="https://www.linkedin.com/feed/update/urn%3Ali%3AugcPost%3A7312864365454508032">Post</a></span></li><li><div><b>Neighborhoods as people</b></div><p>Enter your city and AI casts each neighborhood as a party guest. Stereotypes on purpose, kept harmless: the prompt is built so nobody gets roasted.</p><span>Replit · <a href="https://www.linkedin.com/feed/update/urn%3Ali%3AugcPost%3A7283159782310473729">Post</a></span></li></ul></div><div class="yr"><h3>2024</h3><ul><li><div><b>Apollo&#x27;s Pictionary</b></div><p>My dog Apollo guesses your drawings and gets a treat for each one he gets right.</p><span>GPT-4o API, Replit · <a href="https://www.linkedin.com/feed/update/urn%3Ali%3AugcPost%3A7207086171884036097">Post</a></span></li><li><div><b>MidJourney style swapper</b></div><p>8 subjects crossed with 8 styles; the space bar swaps between them.</p><span>Claude 3.5 Sonnet, MidJourney · <a href="https://www.linkedin.com/feed/update/urn%3Ali%3AugcPost%3A7211390148104572929">Post</a></span></li><li><div><b>Dream Airbnb listing</b></div><p>A tropical beach house designed with AI, then turned into a listing in Figma.</p><span>MidJourney, Figma · <a href="https://www.linkedin.com/feed/update/urn%3Ali%3AugcPost%3A7201268393419681792">Post</a></span></li><li><div><b>Windansea riddles</b></div><p>Beach animals write riddles about each other in near real time.</p><span>GPT-4o, DALL-E 3 · <a href="https://www.linkedin.com/feed/update/urn%3Ali%3AugcPost%3A7199116400202797058">Post</a></span></li><li><div><b>Custom GPTs</b></div><p>Six GPTs made on dog walks, from bedtime stories to a &#x27;will Jack like this dish?&#x27; guide.</p><span>ChatGPT · <a href="https://www.linkedin.com/feed/update/urn%3Ali%3AugcPost%3A7188201648261853188">Post</a></span></li><li><div><b>Madlibs, drawn and narrated</b></div><p>Your madlib answers, illustrated and read back in a streamed AI voice.</p><span>DALL-E, PlayHT · <a href="https://madlib.replit.app/">Open</a></span></li></ul></div><div class="yr"><h3>2023</h3><ul><li><div><b>DJ a John Mayer song</b><em>First one</em></div><p>Toggle the instruments of a song on and off. My first AI project.</p><span>ChatGPT, stem splitting, Howler.js · <a href="https://www.linkedin.com/feed/update/urn%3Ali%3Ashare%3A7183113299041959936">Post</a></span></li></ul></div>
+<h2 class="sh">Before 2027, year by year</h2>
+<p class="lede">I've been building with AI since 2023, using whatever the tools could do at the time.</p>
+<div class="yr"><h3>2026</h3><ul><li><div><b>Controller Jam</b></div><p>Testing a new game controller turns you into a band conductor. Everything stays in key, so you cannot play a wrong note.</p><span>Claude artifacts · <a href="https://www.linkedin.com/feed/update/urn%3Ali%3AugcPost%3A7519113971220688897">Post</a></span></li><li><div><b>AI invented my biography</b></div><p>I asked AI models about myself. One made up a family history for me, complete with citations.</p><span>Gemini, Claude, Grok, Astra · <a href="https://www.linkedin.com/feed/update/urn%3Ali%3Ashare%3A7504182527129960448">Post</a></span></li><li><div><b>Tomato grow-bag tutorial</b></div><p>An interactive tomato guide made as a gift for my sister&#x27;s family, with a section just for my nephew.</p><span>Claude Design · <a href="https://www.linkedin.com/feed/update/urn%3Ali%3Ashare%3A7452004971098640384">Post</a></span></li></ul></div><div class="yr"><h3>2025</h3><ul><li><div><b>Go Bag Builder</b><em>Went viral</em></div><p>A free tool that builds a FEMA-based go-bag list, loads it into your Amazon cart and skips what you own.</p><span>Replit agent · <a href="https://gobag.replit.app/">Open</a></span></li><li><div><b>AI crypto honeypot</b></div><p>Ten $2 crypto wallets, one seed phrase dropped into each of ten chat apps, and a live page watching for theft.</p><span>Cursor, Claude 3.7 Sonnet · <a href="https://www.linkedin.com/feed/update/urn%3Ali%3Ashare%3A7303069607756476416">Post</a></span></li><li><div><b>Small business website</b></div><p>A pet groomer&#x27;s site rebuilt with only an AI agent: an audit, then 26 homepage designs in 5 minutes.</p><span>Replit agent · <a href="https://www.linkedin.com/feed/update/urn%3Ali%3Ashare%3A7358156105857855488">Post</a></span></li><li><div><b>Figma Asteroids</b></div><p>A hackathon remix where the rocks are Figma logos, with sound effects made by prompting.</p><span>Figma Make · <a href="https://www.linkedin.com/feed/update/urn%3Ali%3Ashare%3A7373405348793278464">Post</a></span></li><li><div><b>Bonfire cookbook</b></div><p>A 16-page beach bonfire cookbook, every page one-shot generated, plus a mock brand to sell it.</p><span>GPT-4o images · <a href="https://www.linkedin.com/feed/update/urn%3Ali%3AugcPost%3A7312864365454508032">Post</a></span></li><li><div><b>Neighborhoods as people</b></div><p>Enter your city and AI casts each neighborhood as a party guest. Stereotypes on purpose, kept harmless: the prompt is built so nobody gets roasted.</p><span>Replit · <a href="https://www.linkedin.com/feed/update/urn%3Ali%3AugcPost%3A7283159782310473729">Post</a></span></li></ul></div><div class="yr"><h3>2024</h3><ul><li><div><b>Apollo&#x27;s Pictionary</b></div><p>My dog Apollo guesses your drawings and gets a treat for each one he gets right.</p><span>GPT-4o API, Replit · <a href="https://www.linkedin.com/feed/update/urn%3Ali%3AugcPost%3A7207086171884036097">Post</a></span></li><li><div><b>MidJourney style swapper</b></div><p>8 subjects crossed with 8 styles; the space bar swaps between them.</p><span>Claude 3.5 Sonnet, MidJourney · <a href="https://www.linkedin.com/feed/update/urn%3Ali%3AugcPost%3A7211390148104572929">Post</a></span></li><li><div><b>Dream Airbnb listing</b></div><p>A tropical beach house designed with AI, then turned into a listing in Figma.</p><span>MidJourney, Figma · <a href="https://www.linkedin.com/feed/update/urn%3Ali%3AugcPost%3A7201268393419681792">Post</a></span></li><li><div><b>Windansea riddles</b></div><p>Beach animals write riddles about each other in near real time.</p><span>GPT-4o, DALL-E 3 · <a href="https://www.linkedin.com/feed/update/urn%3Ali%3AugcPost%3A7199116400202797058">Post</a></span></li><li><div><b>Custom GPTs</b></div><p>Six GPTs made on dog walks, from bedtime stories to a &#x27;will Jack like this dish?&#x27; guide.</p><span>ChatGPT · <a href="https://www.linkedin.com/feed/update/urn%3Ali%3AugcPost%3A7188201648261853188">Post</a></span></li><li><div><b>Madlibs, drawn and narrated</b></div><p>Your madlib answers, illustrated and read back in a streamed AI voice.</p><span>DALL-E, PlayHT · <a href="https://madlib.replit.app/">Open</a></span></li></ul></div><div class="yr"><h3>2023</h3><ul><li><div><b>DJ a John Mayer song</b><em>First one</em></div><p>Toggle the instruments of a song on and off. My first AI project.</p><span>ChatGPT, stem splitting, Howler.js · <a href="https://www.linkedin.com/feed/update/urn%3Ali%3Ashare%3A7183113299041959936">Post</a></span></li></ul></div>
 </div>
 </section>
 <script>
@@ -189,7 +172,7 @@ try{if(localStorage.getItem('wb-dropped')){c.checked=true;set(true)}}catch(_){}}
 <footer class="foot">
 <div class="wrap">
 <div><h2>Get in touch</h2><p><a class="mail" href="mailto:jwrometty@gmail.com">jwrometty@gmail.com</a></p></div>
-<p class="small">Product designer in San Diego. <a href="../llms.txt">Everything on this site in plain text</a>, for people and AI.</p>
+<p class="small">Product designer in San Diego. <a href="../robots/">The robot version</a>: everything on this site in plain text, one click to copy.</p>
 </div>
 </footer>
 </body>
