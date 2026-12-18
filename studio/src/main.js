@@ -22,21 +22,25 @@ function laNow() {
   return { h, m, f: h + m / 60, month: g('month'), day: g('day') };
 }
 
-function boot() {
+const idle = () => new Promise(r => setTimeout(r, 0));
+async function boot() {
   const hero = document.getElementById('studio'), canvas = document.getElementById('studio-c');
   if (!hero || !canvas) return;
   const q = new URLSearchParams(location.search), still = matchMedia('(prefers-reduced-motion: reduce)');
   let stage;
+  // let the page paint its text first, then build the scene in slices so the page never freezes
+  await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+  const P0 = performance.now(); let PL = P0; const lap = n => { const t = performance.now(); try { performance.measure('studio:' + n, { start: PL, end: t }); } catch (e) { /* older browsers */ } PL = t; };
   try { stage = createStage(canvas, hero); } catch (e) { console.warn('studio', e); hero.classList.add('nogl'); return; }
   const { scene, cam } = stage;
-  buildMaterials();
+  lap('stage'); await idle(); PL = performance.now(); buildMaterials(); lap('materials'); await idle(); PL = performance.now();
   const now0 = laNow(), xmas = q.has('xmas') ? q.get('xmas') !== '0' : (now0.month === 12 || (now0.month === 1 && now0.day <= 6));
   const A = buildArch(scene);
-  const room = buildRoom(scene, { xmas });
+  lap('arch'); await idle(); PL = performance.now(); const room = buildRoom(scene, { xmas }); lap('room'); await idle(); PL = performance.now();
   const outside = buildOutside(scene, { onPalms: ps => { if (!started) return; for (const p of ps) { p.userData.grow = 0; p.scale.setScalar(0.001); } } });
-  const light = createLight(stage);
+  lap('outside'); await idle(); PL = performance.now(); const light = createLight(stage); lap('light');
   const life = createLife({ scene, cam, room, hero, canvas, reduced: still.matches });
-  const screens = createScreens(room);
+  const screens = createScreens(room); lap('life');
 
   /* ---------- camera: a fixed three-quarter view that fits the model into its part of the hero ---------- */
   const FIT = [];
@@ -45,7 +49,7 @@ function boot() {
   const base = { az: 0.5, el: 0.57 };
   function band() { // where the model sits, in NDC
     const a = stage.size.w / stage.size.h;
-    if (a < 0.9) return { x0: -0.98, x1: 0.98, y0: -0.9, y1: 0.66, fov: 24, amp: 0.07, az: 0.32, port: true };
+    if (a < 0.9) return { x0: -0.98, x1: 0.98, y0: -0.7, y1: 0.7, fov: 24, amp: 0.07, az: 0.32, port: true };
     if (a < 1.25) return { x0: -0.2, x1: 0.98, y0: -0.92, y1: 0.6, fov: 21, amp: 0.14 };
     return { x0: -0.1, x1: 1.02, y0: -1.04, y1: 0.86, fov: 20, amp: 0.15 };
   }
@@ -101,7 +105,7 @@ function boot() {
     const c = WX.code, fog = c === 45 || c === 48 || WX.vis < 3000, wet = c != null && ((c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95), gray = forced != null && !q.has('wx') ? 0 : (wet || fog ? 1 : clamp((WX.cloud - 55) / 40, 0, 1));
     light.set(hours, { rise: WX.rise, set: WX.set, gray, fog });
     setRain(wet && !q.has('dry'), c >= 63);
-    if (liveEl) { const hh = n.h % 12 || 12, ap = n.h < 12 ? 'AM' : 'PM'; liveEl.textContent = `Live from North Pacific Beach · ${hh}:${String(n.m).padStart(2, '0')} ${ap}${WX.t != null ? ` · ${Math.round(WX.t)}°F${WX.code != null ? `, ${WORD(WX.code)}` : ''}` : ''}`; }
+    if (liveEl) { const hh = n.h % 12 || 12, ap = n.h < 12 ? 'AM' : 'PM'; if (!liveEl.firstChild) { liveEl.append(document.createElement('span'), Object.assign(document.createElement('span'), { className: 'sc-sky' })); } liveEl.firstChild.textContent = `${hh}:${String(n.m).padStart(2, '0')} ${ap}${WX.t != null ? ` · ${Math.round(WX.t)}°F` : ''}`; liveEl.lastChild.textContent = WX.t != null && WX.code != null ? `, ${WORD(WX.code)}` : ''; }
   }
   light.onChange(S => {
     const k = S.lamps, L = room.lamps;
@@ -129,7 +133,7 @@ function boot() {
   const INTRO = { on: !still.matches && !q.has('nointro'), t: 0, cam: 1, done: true, go: false, dog: false };
   const drops = room.items.filter(i => i.order > 0).sort((a, b) => a.order - b.order || a.z - b.z);
   function introSetup() {
-    if (!INTRO.on) { hint.show(); return; }
+    if (!INTRO.on) { note.show(); return; }
     INTRO.done = false; INTRO.cam = 0; INTRO.t = 0; hero.classList.add('intro'); // keeps the headline clear while the camera is still close
     drops.forEach((it, i) => { it.at = 0.55 + it.order * 0.2 + (i % 3) * 0.05; it.g.visible = false; });
     for (const p of room.plants) { const f = p.userData.foliage; if (f) f.scale.setScalar(0.001); }
@@ -149,29 +153,30 @@ function boot() {
     for (const p of room.plants) { const f = p.userData.foliage; if (!f) continue; let par = p, at = 2.3; while (par) { const it = drops.find(d => d.g === par); if (it) { at = it.at + 0.5; break; } par = par.parent; } const u = clamp((t - at) / 0.8, 0, 1); f.scale.setScalar(Math.max(0.001, back(u))); }
     for (const p of outside.palms) { if (p.userData.grow != null) continue; const u = clamp((t - 2.5 - (p.position.x + 10) * 0.03) / 1.1, 0, 1); p.scale.setScalar(Math.max(0.001, back(u))); }
     outside.U.uIsle.value.copy(isle).multiplyScalar(lerp(0.3, 1, ease(clamp((t - 0.6) / 3.2, 0, 1))));
-    if (!INTRO.dog && t > 3.3 && life.dog.ready) { INTRO.dog = true; const d = life.dog; d.x = room.spots.door.x; d.z = room.spots.door.z; d.y = 0; d.r = d.tr = PI; d.g.visible = true; life.B.lie = false; life.hold(false); life.visitDad(); }
-    if (t > 5.2 && INTRO.dog) { INTRO.done = true; INTRO.cam = 1; for (const it of drops) { it.g.visible = true; it.g.position.y = it.y; it.g.scale.set(1, 1, 1); } for (const p of room.plants) p.userData.foliage && p.userData.foliage.scale.setScalar(1); for (const p of outside.palms) if (p.userData.grow == null) p.scale.setScalar(1); outside.U.uIsle.value.copy(isle); hint.show(); }
-    else if (t > 9 && !INTRO.dog) { INTRO.dog = true; life.hold(false); }
+    if (!INTRO.dog && t > 3.3 && dogOK) { INTRO.dog = true; dogEnter(); }
+    if (t > 5.2 && INTRO.dog) { INTRO.done = true; INTRO.cam = 1; for (const it of drops) { it.g.visible = true; it.g.position.y = it.y; it.g.scale.set(1, 1, 1); } for (const p of room.plants) p.userData.foliage && p.userData.foliage.scale.setScalar(1); for (const p of outside.palms) if (p.userData.grow == null) p.scale.setScalar(1); outside.U.uIsle.value.copy(isle); note.show(); }
+    else if (t > 6.5 && !INTRO.dog) INTRO.dog = true; // his model is still on its way: finish without him, he runs in when it lands
   }
+  function dogEnter() { const d = life.dog; d.x = room.spots.door.x; d.z = room.spots.door.z; d.y = 0; d.r = d.tr = PI; d.g.visible = true; life.B.lie = false; life.hold(false); life.visitDad(); }
 
-  /* ---------- the hint chip and taps ---------- */
-  const hintEl = document.getElementById('studio-hint'), HINTP = new V3(0.25, 0, 2.2);
-  const hint = {
-    on: false, t: 0, show() { if (!hintEl || hint.used) return; hint.on = true; hint.t = 0; hintEl.hidden = false; hintEl.classList.add('in'); },
-    hide() { hint.on = false; hint.used = true; if (hintEl) hintEl.hidden = true; },
-    place(dt) { // it points at the floor for a little while, then gets out of the way
-      if (!hint.on) return; if ((hint.t += dt) > 16) { hint.hide(); return; } if (hint.t > 15) hintEl.style.opacity = String(16 - hint.t);
-      tmp.copy(HINTP).project(cam); hintEl.style.left = (canvas.offsetLeft + (tmp.x * 0.5 + 0.5) * stage.size.w).toFixed(1) + 'px'; hintEl.style.top = (canvas.offsetTop + (-tmp.y * 0.5 + 0.5) * stage.size.h).toFixed(1) + 'px';
-    },
+  /* ---------- the little card over the scene: where this is and what you can do. It folds down to a small live tag ---------- */
+  const card = document.getElementById('studio-card'), doEl = document.getElementById('studio-do');
+  if (doEl) doEl.textContent = (matchMedia('(pointer:coarse)').matches ? 'Tap' : 'Click') + ' anywhere to throw his ball.';
+  const note = {
+    t: 0, open: false, shown: false, threw: false,
+    fold(min) { if (!card) return; const w0 = card.offsetWidth; card.style.transition = 'none'; card.style.width = ''; card.classList.toggle('min', min); const w1 = card.offsetWidth; card.style.width = w0 + 'px'; void card.offsetWidth; card.style.transition = ''; card.style.width = w1 + 'px'; note.open = !min; },
+    show() { if (!card || note.shown) return; note.shown = true; card.hidden = false; void card.offsetWidth; card.classList.add('in'); note.open = true; note.t = 11; },
+    tick(dt) { if (note.open && (note.t -= dt) <= 0) note.fold(true); },
+    thrown() { if (note.threw) return; note.threw = true; if (card) card.classList.add('thrown'); if (note.open) note.t = Math.min(note.t, 1.4); },
   };
-  if (hintEl) hintEl.addEventListener('click', e => { e.stopPropagation(); if (!INTRO.done) return; hint.hide(); life.toss(HINTP.x + (Math.random() - 0.5) * 0.6, HINTP.z + (Math.random() - 0.5) * 0.4); });
+  if (card) card.addEventListener('click', e => { e.stopPropagation(); if (!note.shown) return; if (note.open) note.fold(true); else { note.fold(false); note.t = 8; } });
   const ndc = new THREE.Vector2(); let down = null;
   canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
   canvas.addEventListener('pointerup', e => {
     if (!down || !INTRO.done) { down = null; return; }
     const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t; down = null; if (moved > 9 || dt > 600) return;
     const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-    const what = life.tap(ndc, [A.floor, A.balFloor]); if (what) hint.hide();
+    const what = life.tap(ndc, [A.floor, A.balFloor]); if (what === 'floor') note.thrown();
   });
 
   /* ---------- the loop: only while the hero is on screen ---------- */
@@ -180,7 +185,8 @@ function boot() {
     time += dt;
     introTick(dt); camTick(time);
     life.tick(dt, time); outside.tick(time); screens.tick(dt, time); rainTick(dt);
-    hint.place(dt); lateGrow(dt);
+    note.tick(dt); lateGrow(dt);
+    if (INTRO.done && dogOK && !life.dog.g.visible) dogEnter();
     if (!draw) return;
     stage.render(dt);
     if (!shown) { shown = true; hero.classList.add('live'); }
@@ -200,23 +206,26 @@ function boot() {
   canvas.addEventListener('webglcontextrestored', () => { lost = false; hero.classList.remove('nogl'); hero.classList.add('live'); setRun(); });
   let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { stage.resize(); fit(); if (!INTRO.done) outside.U.uIsle.value.copy(isle).multiplyScalar(0.3); }, 120); });
 
-  // wait for Jack, Apollo and the palms (briefly), draw one hidden frame so every shader is ready, then start
+  // compile every shader off the main thread, draw one hidden frame, then start. Apollo joins when his model lands.
   function start() {
     if (started) return; started = true;
-    stage.resize(); fit(); applyLive(); camTick(0);
+    lap('compile'); stage.resize(); fit(); applyLive(); camTick(0);
     try {
       stage.render(0);
       // if this device can't draw the full pipeline the frame comes out empty: check the middle of the room and fall back to the plain renderer
       if (stage.tier.post) { const gl = stage.R.getContext(), px = new Uint8Array(4), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight; let hit = 0; for (const [ox, oy] of [[0, 0], [0.12, 0.1], [-0.12, -0.1]]) { gl.readPixels(Math.round((view.cx + ox + 1) / 2 * W), Math.round((view.cy + oy + 1) / 2 * H), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (px[3] > 20) hit++; } if (!hit) { console.info('studio: plain renderer'); stage.setTier('low'); stage.render(0); } }
     } catch (e) { console.warn('studio', e); }
-    introSetup(); camTick(0); setRun();
+    lap('warm'); introSetup(); camTick(0); setRun(); try { performance.measure('studio:total', { start: P0, end: performance.now() }); } catch (e) { /* fine */ }
   }
-  fit(); applyLive();
-  Promise.race([Promise.all([life.ready, outside.ready]), new Promise(r => setTimeout(r, 4500))]).then(start, start);
+  let dogOK = false;
+  fit(); applyLive(); lap('setup');
+  stage.compile().then(start, start);
+  life.ready.then(() => stage.compile(life.dog.g)).then(() => { dogOK = true; }, () => { dogOK = true; });
   getWeather(); setInterval(getWeather, 15 * 60 * 1000);
   window.__studio = {
     stage, light, view, base, room, life, outside, screens, M, THREE, scene, cam, INTRO, fit, dbg,
     setTime(h) { forced = h; applyLive(); }, manual() { manual = true; running = false; start(); }, step(dt = 1 / 60, n = 1) { start(); for (let i = 0; i < n; i++) update(dt); }, sim(dt = 1 / 30, n = 1) { for (let i = 0; i < n; i++) update(dt, false); }, skipIntro() { if (!INTRO.done) { INTRO.t = 20; INTRO.dog = true; life.dog.g.visible = true; life.hold(false); introTick(0); } },
   };
 }
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+const go = () => boot().catch(e => { console.warn('studio', e); const h = document.getElementById('studio'); if (h && !h.classList.contains('live')) h.classList.add('nogl'); });
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();

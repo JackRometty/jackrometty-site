@@ -124,8 +124,16 @@ export function createStage(canvas, hero) {
     stage.onTier && stage.onTier(tier, tierName);
     return true;
   }
+  // Build every shader program without blocking the page: the browser compiles them in the background and we wait for the lot.
+  // Programs depend on where they draw (the HDR target or the screen), so set that up the way a real frame would.
+  async function compile(obj) {
+    if (!R.compileAsync) return;
+    let p, p2;
+    try { R.setRenderTarget(tier.post ? beauty : null); p = R.compileAsync(obj || scene, cam, obj ? scene : null); if (!obj && tier.post) { R.setRenderTarget(null); p2 = R.compileAsync(fsMesh, fsCam); } } finally { R.setRenderTarget(null); }
+    await Promise.race([Promise.all([p, p2]), new Promise(r => setTimeout(r, 8000))]);
+  }
   const stage = {
-    R, scene, cam, size, resize, render, finalMat,
+    R, scene, cam, size, resize, render, finalMat, compile,
     get tier() { return tier; }, get tierName() { return tierName; }, setTier,
     lower() { return NEXT[tierName] ? setTier(NEXT[tierName]) : false; },
     setExposure(e) { finalMat.uniforms.uExposure.value = e; R.toneMappingExposure = e; },

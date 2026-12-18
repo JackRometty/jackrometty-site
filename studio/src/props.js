@@ -1,5 +1,6 @@
 // Balcony things and small props: the stuff that makes it Jack's place.
 import * as THREE from 'three';
+import * as T from './textures.js';
 import { M, tint } from './materials.js';
 import { box, cyl, sph, lathe, tube, plane, shade, bake, boxGeo } from './geo.js';
 import { rng } from './rng.js';
@@ -71,6 +72,15 @@ export function fishingCorner() {
   g.traverse(o => { if (o.isMesh && !o.userData.noBake) { o.castShadow = true; o.receiveShadow = true; } }); bake(g); return { g };
 }
 // arched mirror in a thin gold frame
+// a framed print for the wall: built flat against z = 0, centered on x, its bottom edge at y = 0
+export function wallArt(kind, w, h, frame = M.oak) {
+  const g = new THREE.Group(), fw = 0.022, mat = Math.min(w, h) * 0.085;
+  g.add(box(w, h, 0.024, frame, 0, 0, 0.012, { r: 0.003, seg: 1 }));
+  g.add(box(w - fw * 2, h - fw * 2, 0.004, M.white, 0, fw, 0.0245));
+  const pw = w - fw * 2 - mat * 2, ph = h - fw * 2 - mat * 2, print = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshStandardMaterial({ map: T.artTex(kind), roughness: 0.6 }));
+  print.position.set(0, h / 2, 0.0275); g.add(print);
+  shade(g); return { g };
+}
 export function archMirror(w = 0.62, h = 1.5) {
   const g = new THREE.Group(), r = w / 2;
   const path = (ww, hh) => { const s = new THREE.Shape(), rr = ww / 2; s.moveTo(-rr, 0); s.lineTo(rr, 0); s.lineTo(rr, hh - rr); s.absarc(0, hh - rr, rr, 0, PI, false); s.lineTo(-rr, 0); return s; };

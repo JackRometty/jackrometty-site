@@ -2,14 +2,14 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { buildJack } from './jack.js';
-import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeVertices, deinterleaveGeometry } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { M } from './materials.js';
 import { lerp, smooth } from './rng.js';
 import { X0, X1, Z0, Z1, HX, ZE, BAL, SL, T, PI, ASSET, RED } from './config.js';
 
 const V3 = THREE.Vector3, rnd = Math.random, pick = a => a[rnd() * a.length | 0];
 // the models are flat-shaded low poly; welding the vertices and recomputing normals gives them soft, rounded shading
-function soften(o) { try { let g = o.geometry.clone(); g.deleteAttribute('normal'); if (g.attributes.uv) g.deleteAttribute('uv'); for (const k of Object.keys(g.attributes)) if (!['position', 'skinIndex', 'skinWeight'].includes(k)) g.deleteAttribute(k); g = mergeVertices(g, 1e-4); g.computeVertexNormals(); o.geometry = g; } catch (e) { /* keep the original */ } }
+function soften(o) { if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); try { let g = o.geometry.clone(); deinterleaveGeometry(g); g.deleteAttribute('normal'); if (g.attributes.uv) g.deleteAttribute('uv'); for (const k of Object.keys(g.attributes)) if (!['position', 'skinIndex', 'skinWeight'].includes(k)) g.deleteAttribute(k); g = mergeVertices(g, 1e-4); g.computeVertexNormals(); o.geometry = g; } catch (e) { /* keep the original */ } }
 const wrap = a => { while (a > PI) a -= PI * 2; while (a < -PI) a += PI * 2; return a; };
 
 export function createLife({ scene, cam, room, hero, canvas, reduced }) {
@@ -228,7 +228,7 @@ export function createLife({ scene, cam, room, hero, canvas, reduced }) {
     return toss(x, z) ? 'floor' : null;
   }
 
-  const ready = new GLTFLoader().loadAsync(ASSET + 'apollo.glb').then(a => { setupDog(a); dog.ready = true; }).catch(e => console.warn('studio models', e));
+  const ready = new GLTFLoader().loadAsync(ASSET + 'apollo.json').then(a => { setupDog(a); dog.ready = true; }).catch(e => console.warn('studio models', e));
 
   const scr = new V3();
   function tick(dt, t) {

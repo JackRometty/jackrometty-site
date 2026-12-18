@@ -27,6 +27,11 @@ export function buildRoom(scene, { xmas = false } = {}) {
   /* ---------- the long left wall ---------- */
   const wx = X0 + 0.195; // center of a cube shelf standing against it
   put('hooks', F.coatHooks(), X0 + 0.001, 5.32, 90, { block: false, order: 9 });
+  // coastal prints: a wide sunset over the shoe shelf, and a small cluster on the bare wall by the desk
+  put('art1', PR.wallArt('sunset', 0.92, 0.66), X0 + 0.001, 3.6, 90, { block: false, y: 1.2, order: 10 });
+  put('art2', PR.wallArt('palms', 0.5, 0.7, M.black), X0 + 0.001, -2.62, 90, { block: false, y: 1.2, order: 11 });
+  put('art3', PR.wallArt('waves', 0.56, 0.4), X0 + 0.001, -1.92, 90, { block: false, y: 1.52, order: 11 });
+  put('art4', PR.wallArt('boards', 0.56, 0.42), X0 + 0.001, -1.92, 90, { block: false, y: 1.02, order: 12 });
   put('entry', F.entryThings(), X0 + 0.24, 5.5, 90, { block: false, order: 9 });
   const lamp = put('lamp', F.floorLamp(), X0 + 0.22, 4.62, 90, { order: 6 }); lamps.floor = lamp.o.light;
   const shoe = put('shoe', F.cubeShelf(4, 2, { fill: 'hhhh hBhx', seed: 5 }), wx, 3.6, 90, { order: 5 });
