@@ -97,9 +97,9 @@ export function buildOutside(scene, hooks = {}) {
   shade(tufts); bake(tufts); things.add(tufts);
 
   // a paddleboard and paddle resting on the sand, the beach cruiser by the door
-  { const b = PR.board(3.2, 0.82); b.g.rotation.set(-PI / 2, 0, 1.2); b.g.position.set(2.7, GY + 0.1, BAL.z0 - 3.0); things.add(b.g);
-    const pd = new THREE.Group(); const sh1 = cyl(0.016, 0.016, 1.9, M.black, 0, 0, 0, 8); pd.add(sh1); const bl = box(0.2, 0.46, 0.012, M.gloss, 0, 1.85, 0, { r: 0.005 }); tint(bl.geometry, '#3f8fb0'); pd.add(bl); shade(pd);
-    pd.rotation.set(PI / 2 - 0.02, 0, -1.9); pd.position.set(2.2, GY + 0.03, BAL.z0 - 2.25); things.add(pd); }
+  { const b = PR.board(3.2, 0.82); b.g.rotation.set(-PI / 2, 0, 0.5); b.g.position.set(-2.9, GY + 0.1, -6.3); things.add(b.g);
+    const pd = new THREE.Group(); pd.add(cyl(0.016, 0.016, 1.9, M.bamboo, 0, 0, 0, 8)); const bl = box(0.2, 0.46, 0.012, M.gloss, 0, 1.85, 0, { r: 0.005 }); tint(bl.geometry, '#3f8fb0'); pd.add(bl); shade(pd);
+    pd.position.set(0.17, -1.05, 0.115); pd.rotation.z = 0.05; b.g.add(pd); } // the paddle rests on the board
   { const bk = PR.bike(); bk.g.position.set(0.55, GY, ZE + T + 0.32); bk.g.rotation.set(0.12, 0.04, 0); things.add(bk.g); }
   // beach umbrellas with towels, and a lifeguard tower up the sand
   for (const [x, z, c, s] of [[-0.9, -6.9, '#d8553f', 1], [3.1, -7.2, '#e8b84a', 2], [6.6, -6.6, '#3f8fb0', 3]]) { const u = PR.umbrella(c, '#f4efe2', s); u.g.position.set(x, GY, z); things.add(u.g); }

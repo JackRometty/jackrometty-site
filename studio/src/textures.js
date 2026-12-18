@@ -206,7 +206,7 @@ export function palmTrunkTex() {
   const r = rng(71), draw = bump => (g, w, h) => {
     g.fillStyle = bump ? '#909090' : '#a58f76'; g.fillRect(0, 0, w, h);
     if (!bump) { noise(g, w, h, r, 96, 8, 0.5, 'overlay'); noise(g, w, h, r, 12, 24, 0.22, 'overlay'); const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(70,52,38,.38)'); gr.addColorStop(0.3, 'rgba(70,52,38,0)'); gr.addColorStop(0.86, 'rgba(120,118,84,0)'); gr.addColorStop(1, 'rgba(96,110,62,.4)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
-    const rr = rng(72); let x = 2; while (x < w) { const ww = 2 + rr() * 2.5; g.fillStyle = bump ? '#303030' : `rgba(64,48,36,${0.32 + rr() * 0.3})`; g.beginPath(); g.moveTo(x, 0); for (let y = 0; y <= h; y += 8) g.lineTo(x + Math.sin(y * 0.09 + x) * 1.6, y); for (let y = h; y >= 0; y -= 8) g.lineTo(x + ww + Math.sin(y * 0.09 + x) * 1.6, y); g.closePath(); g.fill(); if (!bump) { g.fillStyle = 'rgba(236,222,196,.22)'; g.fillRect(x + ww + 1, 0, 2.5, h); } x += 11 + rr() * 9; }
+    const rr = rng(72); let x = 2; while (x < w) { const ww = 2 + rr() * 2.5; g.fillStyle = bump ? '#303030' : `rgba(72,54,40,${0.22 + rr() * 0.24})`; g.beginPath(); g.moveTo(x, 0); for (let y = 0; y <= h; y += 8) g.lineTo(x + Math.sin(y * 0.09 + x) * 1.6, y); for (let y = h; y >= 0; y -= 8) g.lineTo(x + ww + Math.sin(y * 0.09 + x) * 1.6, y); g.closePath(); g.fill(); if (!bump) { g.fillStyle = 'rgba(236,222,196,.22)'; g.fillRect(x + ww + 1, 0, 2.5, h); } x += 11 + rr() * 9; }
   };
   const map = make(1024, 64, draw(false), { wrap: false }), bump = make(1024, 64, draw(true), { wrap: false, srgb: false });
   for (const t of [map, bump]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
