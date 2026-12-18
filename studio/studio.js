@@ -4884,7 +4884,7 @@ function tick(fx){const raw=Math.min(clock.getDelta(),0.1);SDT+=(raw-SDT)*0.15;c
   tvClock+=dt;if(tvClock>4.5){tvClock=0;tvI++;drawTV()}
   if(window.__foam)window.__foam.forEach((f,i)=>{f.position.z=-12.3-i*1.8+Math.sin(t*0.7+i*1.3)*0.5;f.material.opacity=0.55+0.25*Math.sin(t*0.7+i)});
   const dg=byId.apollo;if(dg.hop>0)dg.hop=Math.max(0,dg.hop-dt*2.2);
-  jackTick(dt,t);rigJack(dt,t);lifeTick(dt,t);
+  jackTick(dt,t);rigJack(dt,t);lifeTick(dt,t);introTick(dt);hintTick(dt);
   if(!still.matches){tail.rotation.y=Math.sin(t*7)*0.55;head.rotation.y=Math.sin(t*0.45)*0.45;dogTick(dt,t)}rigDog(still.matches?0:dt);ballTick(dt);
   R.render(S,cam);if(first){first=false;HERO.classList.add('live')}}
 
@@ -5023,11 +5023,11 @@ const L=new THREE.Group();S.add(L);const BLK=[];
 const sm=(c,r=.85)=>mat({color:c,roughness:r});
 // rug under the couch
 {const sf=byId.sofa,rugT=ctex(256,(g,s)=>{g.fillStyle='#e3d6bd';g.fillRect(0,0,s,s);for(let i=0;i<900;i++){g.fillStyle=`rgba(120,96,60,${0.05+Math.random()*0.06})`;g.fillRect(Math.random()*s,Math.random()*s,2,2)}g.strokeStyle='#b9a17c';g.lineWidth=9;g.strokeRect(14,14,s-28,s-28);g.lineWidth=3;g.strokeRect(30,30,s-60,s-60)},null);
- const r=new THREE.Mesh(new THREE.BoxGeometry(2.0,0.012,2.9),mat({map:rugT,roughness:1}));r.position.set(sf.x-0.1,0.006,sf.z);r.receiveShadow=true;L.add(r)}
+ const r=new THREE.Mesh(new THREE.BoxGeometry(2.0,0.012,2.9),mat({map:rugT,roughness:1}));r.position.set(sf.x-0.1,0.006,sf.z);r.receiveShadow=true;r.userData.drop=1;L.add(r)}
 // Christmas tree in the back corner, with presents and lights that glow at night
 const TREE={x:X1-0.42,z:Z1-0.42,r:0.36};BLK.push(TREE);
 const treeBulbs=[];
-{const g=new THREE.Group();g.position.set(TREE.x,0,TREE.z);L.add(g);
+{const g=new THREE.Group();g.position.set(TREE.x,0,TREE.z);g.userData.drop=1;L.add(g);
  g.add(cyl(0.16,0.13,0.2,sm('#9b2f2a',.7)));g.add(cyl(0.03,0.03,0.25,sm('#6b4a2f'),0,0.18,0));
  const fir=sm('#2f5d3f',.9),fir2=sm('#3a6d4a',.9);
  for(const[i,[r,y,h]]of[[0.42,0.3,0.6],[0.34,0.62,0.52],[0.25,0.9,0.44],[0.16,1.15,0.34]].entries()){const c=new THREE.Mesh(new THREE.ConeGeometry(r,h,9),i%2?fir2:fir);c.position.y=y+h/2;g.add(c)}
@@ -5039,7 +5039,7 @@ const treeBulbs=[];
  shade(g)}
 // the balcony: lemon tree, pots on a slatted shelf, a vine pole, fishing rods and net, door mat, string lights
 const lightBulbs=[];
-{const g=new THREE.Group();L.add(g);const wood=sm('#b07a48',.75),terra=sm('#c06a45',.85),blk=sm('#202224',.7);
+{const g=new THREE.Group();g.userData.drop=1;L.add(g);const wood=sm('#b07a48',.75),terra=sm('#c06a45',.85),blk=sm('#202224',.7);
  const pz=BAL.z0+0.12;
  // lemon tree on a little wooden stool by the blue wall end
  const lx=BAL.x1-0.85;g.add(box(0.36,0.38,0.36,wood,lx,0,pz+0.22,0.01));g.add(cyl(0.27,0.2,0.36,blk,lx,0.38,pz+0.22,16));
@@ -5088,6 +5088,55 @@ function lifeTick(dt,t){const k=still.matches?0.3:1;
   for(const w of WAVES){w.ph=(w.ph+dt*0.11*k)%1;const u=w.ph;w.m.position.z=-15.4+u*3.3;w.m.material.opacity=Math.sin(u*PI)*0.8*(u>0.85?(1-u)/0.15:1);w.m.scale.y=1+u*1.5}}
 const _setTime2=setTime;
 setTime=function(t){_setTime2(t);const n=Math.max(0,Math.min(1,(t-0.7)/0.15));for(const m of lightBulbs)m.emissiveIntensity=n*2.2;for(const m of treeBulbs)m.emissiveIntensity=0.25+n*1.8;for(const w of WAVES)w.m.material.color.set(t>0.86?'#8a96a8':'#ffffff')};
+
+/* ================= v4: ground that reads as a real beach block, a load-in moment, a slow turn, and a clear ball hint ================= */
+// sand runs right up to the building; sidewalk, grass and a street on the back side
+for(const[i,c]of['#e8d9b8','#ecdfc0','#e4d0a8','#9c8f7a','#2c3038'].entries())KF[i][10]=c;
+for(const o of BEACH){const h=o.geometry.parameters.height;if(h===1.6||h===4.6)o.visible=false}
+{const flat2=(w,d,c,x,y,z)=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshLambertMaterial({color:c}));p.rotation.x=-PI/2;p.position.set(x,y,z);S.add(p);p.userData.c0=p.material.color.clone();BEACH.push(p);return p};
+ const zb=ZE+T;
+ flat2(160,1.0,'#a9c08f',0,GY+0.02,zb+0.7);      // grass strip along the building
+ flat2(160,1.6,'#dcd6cb',0,GY+0.025,zb+2.0);     // sidewalk
+ flat2(160,0.9,'#a9c08f',0,GY+0.02,zb+3.25);     // parkway grass
+ flat2(160,0.12,'#c9c3b8',0,GY+0.03,zb+3.76);    // curb
+ flat2(160,6.4,'#71757a',0,GY+0.02,zb+7.0);      // street
+ for(let x=-40;x<40;x+=2.4)flat2(1.2,0.1,'#e9e3d4',x,GY+0.03,zb+7.0); // center dashes
+ // sidewalk seams
+ for(let x=-30;x<30;x+=1.5)flat2(0.03,1.6,'#c9c2b5',x,GY+0.027,zb+2.0);
+ // soft contact shadow under the building so it sits on the ground
+ const sc=document.createElement('canvas');sc.width=sc.height=128;const g=sc.getContext('2d'),gr=g.createRadialGradient(64,64,10,64,64,64);gr.addColorStop(0,'rgba(60,50,40,.38)');gr.addColorStop(1,'rgba(60,50,40,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);
+ const sh=new THREE.Mesh(new THREE.PlaneGeometry(W+2.6,ZE-BAL.z0+3),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc),transparent:true,depthWrite:false}));sh.rotation.x=-PI/2;sh.position.set(0,GY+0.035,(ZE+BAL.z0)/2);S.add(sh)}
+// slow turntable: the diorama drifts back and forth a little, so it always feels alive (never driven by the mouse)
+const CAMB={p:new V3(),t:new V3()},YAX=new V3(0,1,0);let orbT=0;
+const _setView3=setView;setView=function(){_setView3();CAMB.p.copy(cam.position);CAMB.t.copy(camT)};
+const PIV=new V3(0,0,(BAL.z0+ZE)/2),tq=new V3();
+camTick=function(dt){const k=still.matches?0:1;orbT+=dt*k;const e=INTRO.cam,amp=cam.aspect<0.9?0.12:0.2;
+  const a=Math.sin(orbT*2*PI/46)*amp*k+(1-e)*0.55*k;
+  const off=tv3.copy(CAMB.p).sub(PIV);off.applyAxisAngle(YAX,a);off.multiplyScalar(1+(1-e)*0.35*k);off.y+=(1-e)*2*k;cam.position.copy(PIV).add(off);
+  tq.copy(CAMB.t).sub(PIV).applyAxisAngle(YAX,a);cam.lookAt(tq.add(PIV))};
+// load-in: I'm at the desk, then the room drops in piece by piece, then Apollo hops in
+const INTRO={on:!still.matches,t:0,list:[],ready:false,cam:still.matches?1:0,dogAt:0,done:false};
+const bounce=u=>{const n=7.5625,d=2.75;if(u<1/d)return n*u*u;if(u<2/d)return n*(u-=1.5/d)*u+0.75;if(u<2.5/d)return n*(u-=2.25/d)*u+0.9375;return n*(u-=2.625/d)*u+0.984375};
+function introSetup(){INTRO.ready=true;if(!INTRO.on){INTRO.done=true;showHint();return}
+  const bb=new THREE.Box3(),c=new V3();
+  const objs=items.filter(i=>i.on&&!['desk','chair','apollo'].includes(i.id)).map(i=>i.g).concat(L.children.filter(o=>o.userData.drop));
+  objs.sort((a,b)=>{bb.setFromObject(a);const ca=bb.getCenter(new V3());bb.setFromObject(b);const cb=bb.getCenter(new V3());return Math.hypot(ca.x+1.2,ca.z+2.7)-Math.hypot(cb.x+1.2,cb.z+2.7)});
+  objs.forEach((o,k)=>{bb.setFromObject(o);bb.getCenter(c);INTRO.list.push({o,y0:o.position.y,d:0.9+k*0.13,x:c.x,z:c.z,done:false});o.visible=false});
+  INTRO.dogAt=0.9+objs.length*0.13+0.35;byId.apollo.g.visible=false}
+function introTick(dt){if(!INTRO.ready){if(window.__rigReady)introSetup();else return}
+  if(INTRO.done)return;INTRO.t+=dt;const T=INTRO.t;INTRO.cam=Math.min(1,1-Math.pow(1-Math.min(1,T/3.2),3));
+  for(const e of INTRO.list){const u=(T-e.d)/0.5;if(u<0)continue;e.o.visible=true;const f=Math.min(1,u);e.o.position.y=e.y0+(1-bounce(f))*3.2;if(f>=1&&!e.done){e.done=true;e.o.position.y=e.y0;puff(e.x,e.z,0.25)}}
+  const dg=byId.apollo;if(T>=INTRO.dogAt&&!dg.g.visible){dg.g.visible=true;dg.hop=1;say('Hi!',1.4)}
+  if(T>INTRO.dogAt+0.8&&INTRO.cam>=1){INTRO.done=true;showHint()}}
+const _tap4=tap;tap=function(e){if(!INTRO.done)return;hideHint();_tap4(e)};
+
+// the hint: a little chip pinned to the floor, with a pulsing ring, until the first throw
+const hint=document.getElementById('studio-hint'),HINTP=new V3(0.35,0,1.35);let hintOn=false,hintT=0;
+function showHint(){if(!hint||window.__hintUsed)return;hintOn=true;hint.hidden=false;hint.classList.add('in')}
+hideHint=function(){if(hintOn){hintOn=false;window.__hintUsed=1;if(hint)hint.hidden=true}};
+if(hint)hint.addEventListener('click',e=>{e.stopPropagation();if(!INTRO.done)return;hideHint();toss(HINTP.x+(Math.random()-.5)*0.6,HINTP.z+(Math.random()-.5)*0.4)});
+function hintTick(dt){if(!hintOn||!hint)return;hintT+=dt;tv3.copy(HINTP).project(cam);hint.style.left=(tv3.x*0.5+0.5)*HW()+'px';hint.style.top=(-tv3.y*0.5+0.5)*HH()+'px';
+  if(ringT<=0&&hintT>1.4){hintT=0;ring.position.set(HINTP.x,0.012,HINTP.z);ringT=0.7;ring.visible=true}}
 
 /* ---------- boot ---------- */
 function tidyBack(){S.updateMatrixWorld(true);const wallMeshes=new Set();for(const w of walls)w.g.traverse(o=>wallMeshes.add(o));const bb=new THREE.Box3(),c=new V3(),sz=new V3();
