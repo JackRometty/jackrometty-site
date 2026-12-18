@@ -67,7 +67,7 @@ export function buildRoom(scene, { xmas = false } = {}) {
   put('rug', F.rug(), -1.0, -0.33, 0, { block: false, order: 1 });
   const sofa = put('sofa', F.sofa(), 0.285, -0.283, -90, { order: 2 });
   put('runner', F.runner(), 1.467, -0.55, 0, { block: false, order: 1 });
-  const cot = put('cot', F.cot(), -1.42, 1.78, 90, { order: 5 });
+  const cot = put('cot', F.cot(), -1.42, 1.989, 90, { order: 5 });
   put('bowls', F.bowls(), -0.513, Z1 - 0.19, 180, { order: 6 });
   put('snuffle', F.snuffle(), 0.55, 2.3, 20, { block: false, order: 8 });
   put('toys', F.toys(), -0.75, 0.72, 0, { block: false, order: 8 });
