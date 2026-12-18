@@ -93,10 +93,10 @@ img{max-width:100%;display:block}
 .count b{font-stretch:78%;font-weight:600;font-size:22px;color:var(--red)}
 .sw{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-left:auto;cursor:pointer;font-size:15px;color:var(--ink2)}
 .sw input{width:20px;height:20px;margin:0;accent-color:var(--red)}
-.entry{display:grid;grid-template-columns:0 200px minmax(0,1fr);gap:16px 28px;padding:28px 0;border-bottom:1px solid var(--rule)}
+.entry{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px 36px;padding:28px 0;border-bottom:1px solid var(--rule)}
 .entry[hidden]{display:none}
 .entry time{padding-top:4px;font:400 14px var(--mono);color:var(--muted)}
-.th{height:150px;overflow:hidden;background:var(--paper2);border:1px solid var(--rule)}
+.th{height:200px;overflow:hidden;background:var(--paper2);border:1px solid var(--rule)}
 .th img{width:100%;height:100%;object-fit:cover;object-position:top}
 .th.g{display:grid;place-items:center;background-image:linear-gradient(to right,#EFE8DA 1px,transparent 1px),linear-gradient(to bottom,#EFE8DA 1px,transparent 1px);background-size:24px 24px}
 .gl{width:110px;height:92px;fill:none;stroke:var(--ink2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -152,7 +152,7 @@ details p{margin-top:10px;color:var(--ink2);font-size:15.5px}
 @media(max-width:860px){
  .companies,.work{grid-template-columns:repeat(2,minmax(0,1fr))}
  .about{grid-template-columns:minmax(0,1fr)}
- .entry{grid-template-columns:150px minmax(0,1fr)}
+ .entry{grid-template-columns:200px minmax(0,1fr)}
  .entry time{grid-column:1/-1;padding:0}
 }
 @media(max-width:560px){
@@ -180,3 +180,15 @@ details p{margin-top:10px;color:var(--ink2);font-size:15.5px}
 .copy::after{content:""}
 .plain{margin-top:24px;padding:20px;max-height:70vh;overflow:auto;background:var(--paper2);border:1px solid var(--rule);font:13.5px/1.6 var(--mono);color:var(--ink2);white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:860px){.pushhead{grid-template-columns:minmax(0,1fr)}.pushhead .count{grid-column:auto}.bn{grid-column:1/-1}}
+
+/* AI Workbench hero */
+.wbhero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:36px 56px;align-items:end}
+.origin{margin-top:16px;max-width:560px;font-size:15.5px;color:var(--muted)}
+.bench{padding:18px 20px 8px;background:rgba(251,249,244,.85);border:1px solid var(--rule)}
+.bt{font:500 13px var(--mono);color:var(--red);margin-bottom:6px}
+.bench li{display:grid;grid-template-columns:22px minmax(0,auto) minmax(0,1fr);gap:4px 10px;align-items:baseline;padding:9px 0;border-top:1px solid var(--rule)}
+.bench li:first-child{border-top:0}
+.bench svg{width:20px;height:20px;align-self:center;fill:none;stroke:var(--ink2);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.bench b{font-weight:600;font-size:15px}
+.bench span{font-size:15px;color:var(--ink2)}
+@media(max-width:860px){.wbhero{grid-template-columns:minmax(0,1fr)}}
