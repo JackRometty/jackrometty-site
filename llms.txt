@@ -28,20 +28,22 @@ Best Buy, SKIMS, Spanx, Stanley, WWE, Black Rifle Coffee, NOBULL, Pit Viper, Asc
 
 ### Fishing with Jack: Mission Bay (2026-12-18, Live)
 Before we go fishing: the two rigs we'll use, how to tie them, and how to fish them from a paddleboard.
-What it is: A 3D guide I send friends before a Saturday on Mission Bay. The Rig tab shows the whole setup, then builds it piece by piece. Underwater shows the cast, how it sits on the sand, and why fish bite. Board view shows the rod rhythm from a paddleboard. Two rigs only: a squid jighead and a Carolina rig.
-Why: Every trip started with me explaining the same rigs on the dock. I wanted friends to show up already knowing what we're fishing and why.
-What the AI did: Claude researched the local species, rigs and current California fishing rules, modeled each part and the paddleboard scene in 3D with Three.js, and wrote the step-by-step build.
-What I learned: Narrowing it down made it good. It started as every rig for every spot in San Diego; cutting it to one trip, two rigs and one place made it something people actually use.
-Built with: Claude, Three.js, artifacts
+The idea: Before every trip I'd explain the same two rigs on the dock. Now I send this the night before, so friends show up already knowing what we're fishing and why.
+How it works: Three views, all in 3D. The rig shows the whole setup, then builds it one tap at a time from the hook up to the line, knots included. Underwater shows the cast, how it settles on the sand, how to work it, and the bite. Board view puts you on a paddleboard in Sail Bay and shows the rod rhythm for each rig.
+How I built it: One day, 22 versions. Claude researched the local species, rigs and fishing rules, then modeled every part in Three.js inside a Claude artifact: hooks, sinkers, knots, a squid strip, a halibut, the board, the beach. I directed the look and the feel, aiming for Nintendo-level care rather than cartoon. Most of the work was tuning on my iPhone: one finger orbits, pinch zooms, and the camera eases back to its slow circle when you let go.
+The big cut: It started as every rig for every spot in San Diego, with a knot library and the fishing rules. I cut it to one trip, two rigs and one bay. Everything else is still in the code, hidden.
+What I learned: Narrowing it down made it good. It started as every rig for every spot; one trip, two rigs and one bay is what people actually use. Every friend I take out is a small user test.
+Built with: Claude, Claude artifacts, Three.js
 Links: Try it: https://claude.ai/artifact/NSbFCA2YVyachU7qstYqvL
 
 ### Mission Bay Daily (2026-12-13, Live)
 Should I go out on the bay right now? One page answers it for six activities.
-What it is: A conditions board for Mission Bay in San Diego. Pick fishing, paddleboarding, kayaking, swimming, sailing or boating and get a verdict for right now, the best window for each of the next seven days, and where on the bay to go. The home screen is a sun arc with six rings, one per activity: the brighter the arc, the better the hour.
-Why: I paddle the bay with my dog Apollo, fish it, and take friends out. Every trip started with five tabs of tide, wind and weather. I wanted one honest answer.
-What the AI did: Claude built the site and the scoring from my design direction. A nightly Claude scheduled task pulls fresh tide, wind and weather data, commits it to GitHub, and the site redeploys on Netlify on its own.
-What I learned: Treat it as a portfolio piece, not a money play: make it really good, keep the alerts free, and spend more time only if real people show up. Keeping a case-study log from day one made this write-up easy.
-Built with: Claude, scheduled tasks, GitHub, Netlify
+The idea: Every trip on the bay started with five tabs: tide, wind, weather, sunset. I paddle with my dog Apollo, I fish, and I take friends out, and I just wanted one honest answer to "should I go right now?"
+How it works: Pick one of six activities and every hour of the day gets a score out of 100, then a letter grade. Each activity weighs what actually matters for it. Fishing is mostly tide movement and low light. Paddleboarding is mostly wind, plus boat wakes. Sailing wants a steady 12 to 16 knots. The home screen is a sun arc from first light to last light, with one glowing ring per activity: the brighter the ring, the better the hour.
+How I built it: It started as a fishing page in a Claude chat. Over one weekend I designed it and Claude built it: the scoring, the 7-day outlook, the spot maps, the add-to-calendar links. Then it moved to its own domain on Netlify, with the code on GitHub. Every night at 4 AM a Claude scheduled task gathers fresh tide, wind and weather, writes one data file and commits it, and the site republishes itself. No server, no database.
+What's next: Free email alerts for the activity you care about, and the public launch in January.
+What I learned: Treat it as a portfolio piece, not a money play: make it really good, keep the alerts free, and only spend more time if real people show up.
+Built with: Claude, Claude scheduled tasks, GitHub, Netlify
 Links: missionbaydaily.com: https://missionbaydaily.com
 
 ## Active projects (unreleased, details later)
