@@ -35,20 +35,15 @@ What I learned: Treat it as a portfolio piece, not a money play: make it really 
 Built with: Claude, scheduled tasks, GitHub, Netlify
 Links: missionbaydaily.com: https://missionbaydaily.com
 
-## On the bench (unreleased, details later)
-- 3D: a tiny apartment you can rearrange
-- Every hour: a story that writes itself on a schedule
-- Maps: a coastline you scroll
-- Privacy: 646 accounts and one legal deadline
-- Daily game: draw your guess first
-- Arcade: an inbox, turned into enemies
-
-## Dropped ideas and sketches
-- Gmail Wrapped (Dropped): A year-in-review of your inbox, like the music-app recaps. Good build, no spark. That became my test: if it doesn't make me go 'oh, now it's worth it', it's out.
-- Go Bag 2.0 (Shelved): A rebuild of my most popular tool, the Go Bag Builder. It works, but it doesn't have the spark yet. Shelved until it does.
-- Battle Grid (Sketch): A pixel-art strategy game: raise a band of rebels and turn enemies to your side. Fun to prototype; a full game is a bigger bite than a week.
-- Spoken Isles (Sketch): Point at a map and say what should be there. It paints the terrain. Voice plus pointing feels magical when it works.
-- Gridmind (Sketch): Type a topic, like 'cheeses of France', and get a table about it. Useful, but not surprising. No spark yet.
+## Active projects (unreleased, details later)
+- A 3D app of a real apartment
+- A chat that writes itself every hour
+- A surf map you scroll down the coast
+- A privacy project with a legal deadline
+- A daily drawing game
+- An arcade game made from your inbox
+- An emergency-prep planner, rebuilt
+- A pixel-art strategy game
 
 ## Before 2027, year by year
 - 2025: Go Bag Builder [Went viral]. A free tool that builds a FEMA-based go-bag list, loads it into your Amazon cart and skips what you own. Tools: Replit agent. https://gobag.replit.app/
