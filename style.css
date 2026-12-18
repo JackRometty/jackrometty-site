@@ -217,3 +217,16 @@ details p{margin-top:10px;color:var(--ink2);font-size:15.5px}
 .studio-note{position:relative;z-index:2;left:auto;right:auto;bottom:auto;margin:20px max(18px,4vw) 0;max-width:none;font-size:13.5px;background:none;border:0;border-left:2px solid var(--red);padding:2px 0 2px 12px}
 }
 @media (prefers-reduced-motion:reduce){#studio-c{transition:none}.studio-bub.pop{animation:none}}
+
+/* case study: Full (new page) vs Quick (expands here) */
+.cs{display:inline-flex;align-items:center;gap:4px;padding-left:20px;border-left:1px solid var(--rule)}
+.csl{font:500 12px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-right:8px}
+.cs a.full,.cs .quick{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--rule);border-radius:2px;background:none;font:600 15px var(--sans);color:var(--ink);text-decoration:none;cursor:pointer}
+.cs a.full:hover,.cs .quick:hover{border-color:var(--ink);color:var(--ink)}
+.cs a.full::after{content:"↗";font-size:13px}
+.cs .quick::after{content:"";width:7px;height:7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+.cs .quick[aria-expanded="true"]{background:var(--paper2);border-color:var(--ink)}
+.cs .quick[aria-expanded="true"]::after{transform:translateY(2px) rotate(-135deg)}
+.qc{max-width:640px;margin-top:14px;padding:4px 0 4px 16px;border-left:2px solid var(--red)}
+.qc p{color:var(--ink2);font-size:15.5px}.qc p+p{margin-top:10px}
+@media (max-width:480px){.cs{padding-left:0;border-left:0}}

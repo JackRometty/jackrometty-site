@@ -49,8 +49,8 @@
 <div class="eh"><h3>Fishing with Jack: Mission Bay</h3><span class="st live">Live</span></div>
 <p>Before we go fishing: the two rigs we&#x27;ll use, how to tie them, and how to fish them from a paddleboard.</p>
 <p class="learn"><b>Learned:</b> Narrowing it down made it good.</p>
-<div class="acts"><a class="try" href="https://claude.ai/artifact/NSbFCA2YVyachU7qstYqvL" target="_blank" rel="noopener">Try it</a><a href="rig-explorer/">Full case study</a></div>
-<details><summary>Quick case study</summary><p>A 3D guide I send friends before a Saturday on Mission Bay. The Rig tab shows the whole setup, then builds it piece by piece. Underwater shows the cast, how it sits on the sand, and why fish bite. Board view shows the rod rhythm from a paddleboard. Two rigs only: a squid jighead and a Carolina rig. Every trip started with me explaining the same rigs on the dock. I wanted friends to show up already knowing what we&#x27;re fishing and why.</p><p>Claude researched the local species, rigs and current California fishing rules, modeled each part and the paddleboard scene in 3D with Three.js, and wrote the step-by-step build.</p></details>
+<div class="acts"><a class="try" href="https://claude.ai/artifact/NSbFCA2YVyachU7qstYqvL" target="_blank" rel="noopener">Try it</a><span class="cs"><span class="csl">Case study</span><a class="full" href="rig-explorer/">Full</a><button type="button" class="quick" aria-expanded="false" aria-controls="q-rig-explorer">Quick</button></span></div>
+<div class="qc" id="q-rig-explorer" hidden><p>A 3D guide I send friends before a Saturday on Mission Bay. The Rig tab shows the whole setup, then builds it piece by piece. Underwater shows the cast, how it sits on the sand, and why fish bite. Board view shows the rod rhythm from a paddleboard. Two rigs only: a squid jighead and a Carolina rig. Every trip started with me explaining the same rigs on the dock. I wanted friends to show up already knowing what we&#x27;re fishing and why.</p><p>Claude researched the local species, rigs and current California fishing rules, modeled each part and the paddleboard scene in 3D with Three.js, and wrote the step-by-step build.</p></div>
 </div>
 </li><li class="entry" id="mission-bay-daily">
 <span class="bn"></span>
@@ -59,12 +59,13 @@
 <div class="eh"><h3>Mission Bay Daily</h3><span class="st live">Live</span></div>
 <p>Should I go out on the bay right now? One page answers it for six activities.</p>
 <p class="learn"><b>Learned:</b> Treat it as a portfolio piece, not a money play: make it really good, keep the alerts free, and spend more time only if real people show up.</p>
-<div class="acts"><a class="try" href="https://missionbaydaily.com" target="_blank" rel="noopener">Try it</a><a href="mission-bay-daily/">Full case study</a></div>
-<details><summary>Quick case study</summary><p>A conditions board for Mission Bay in San Diego. Pick fishing, paddleboarding, kayaking, swimming, sailing or boating and get a verdict for right now, the best window for each of the next seven days, and where on the bay to go. The home screen is a sun arc with six rings, one per activity: the brighter the arc, the better the hour. I paddle the bay with my dog Apollo, fish it, and take friends out. Every trip started with five tabs of tide, wind and weather. I wanted one honest answer.</p><p>Claude built the site and the scoring from my design direction. A nightly Claude scheduled task pulls fresh tide, wind and weather data, commits it to GitHub, and the site redeploys on Netlify on its own.</p></details>
+<div class="acts"><a class="try" href="https://missionbaydaily.com" target="_blank" rel="noopener">Try it</a><span class="cs"><span class="csl">Case study</span><a class="full" href="mission-bay-daily/">Full</a><button type="button" class="quick" aria-expanded="false" aria-controls="q-mission-bay-daily">Quick</button></span></div>
+<div class="qc" id="q-mission-bay-daily" hidden><p>A conditions board for Mission Bay in San Diego. Pick fishing, paddleboarding, kayaking, swimming, sailing or boating and get a verdict for right now, the best window for each of the next seven days, and where on the bay to go. The home screen is a sun arc with six rings, one per activity: the brighter the arc, the better the hour. I paddle the bay with my dog Apollo, fish it, and take friends out. Every trip started with five tabs of tide, wind and weather. I wanted one honest answer.</p><p>Claude built the site and the scoring from my design direction. A nightly Claude scheduled task pulls fresh tide, wind and weather data, commits it to GitHub, and the site redeploys on Netlify on its own.</p></div>
 </div>
 </li></ol>
 </div>
 </section>
+<script>document.querySelectorAll('.quick').forEach(function(b){b.addEventListener('click',function(){var o=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',o);document.getElementById(b.getAttribute('aria-controls')).hidden=!o;});});</script>
 <section class="band early" id="earlier">
 <div class="wrap">
 <h2 class="sh">Before 2027, year by year</h2>
