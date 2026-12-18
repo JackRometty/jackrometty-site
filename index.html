@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="preload" href="studio/apollo.glb" as="fetch" crossorigin="anonymous">
 </head>
 <body>
 <header class="top wrap">
@@ -22,15 +23,14 @@
 
 <section class="hero studio" id="studio">
 <canvas id="studio-c" aria-label="A live 3D model of Jack's studio in North Pacific Beach. Jack is working at his desk and his dog Apollo is wandering around, a block from the beach. Click or tap the floor to throw Apollo's ball."></canvas>
-<div class="studio-tilt" aria-hidden="true"></div>
 <div class="studio-bub" id="studio-bub" hidden></div>
 <button type="button" class="studio-hint" id="studio-hint" hidden><span class="ball" aria-hidden="true"></span>Throw Apollo's ball</button>
 <div class="wrap">
 <h1>Product designer in San Diego.</h1>
 <p class="lede">I make complicated software simple, for enterprise tools, B2B SaaS and ecommerce. After hours I build stuff with AI on my <a href="workbench/">Workbench</a>.</p>
 <p class="robot"><a href="llms.txt" target="_blank" rel="noopener">For robots</a> · everything about me in one plain-text file.</p>
+<div class="studio-note"><p class="live" id="studio-live">Live from North Pacific Beach</p><p>This is my real studio: one small room, a few blocks from the ocean. I work from that desk, and that's Apollo. Click or tap the floor to throw his ball.</p></div>
 </div>
-<div class="studio-note"><p class="live" id="studio-live">Live from North Pacific Beach</p><p>This is my real studio: one small room, a few blocks from the ocean. I work from that desk, and that's Apollo. Click the floor to throw his ball.</p></div>
 </section>
 <section class="band" id="companies">
 <div class="wrap">
@@ -62,7 +62,6 @@
 <p class="small">Product designer in San Diego. <a href="llms.txt" target="_blank" rel="noopener">For robots</a>: everything on this site in one plain-text file.</p>
 </div>
 </footer>
-<script src="studio/three.min.js" defer></script>
 <script src="studio/studio.js" defer></script>
 </body>
 </html>

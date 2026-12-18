@@ -1,0 +1,222 @@
+// Jack's studio, live. Boot, the camera, the clock and weather, the intro and the frame loop.
+import * as THREE from 'three';
+import { createStage } from './stage.js';
+import { createLight } from './light.js';
+import { buildMaterials, M } from './materials.js';
+import { buildArch } from './arch.js';
+import { buildRoom } from './room.js';
+import { buildOutside } from './outside.js';
+import { createLife } from './life.js';
+import { createScreens } from './screens.js';
+import { clamp, lerp, smooth } from './rng.js';
+import { PI, DEG, X0, X1, Z0, Z1, ZE, T, GY, BAL, PAPER } from './config.js';
+
+const V3 = THREE.Vector3;
+const ease = u => u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+const bounce = u => { const n = 7.5625, d = 2.75; if (u < 1 / d) return n * u * u; if (u < 2 / d) return n * (u -= 1.5 / d) * u + 0.75; if (u < 2.5 / d) return n * (u -= 2.25 / d) * u + 0.9375; return n * (u -= 2.625 / d) * u + 0.984375; };
+const back = u => { const c = 1.70158; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
+
+function laNow() {
+  const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit', month: 'numeric', day: 'numeric', hourCycle: 'h23' }).formatToParts(new Date());
+  const g = k => +p.find(x => x.type === k).value; const h = g('hour'), m = g('minute');
+  return { h, m, f: h + m / 60, month: g('month'), day: g('day') };
+}
+
+function boot() {
+  const hero = document.getElementById('studio'), canvas = document.getElementById('studio-c');
+  if (!hero || !canvas) return;
+  const q = new URLSearchParams(location.search), still = matchMedia('(prefers-reduced-motion: reduce)');
+  let stage;
+  try { stage = createStage(canvas, hero); } catch (e) { console.warn('studio', e); hero.classList.add('nogl'); return; }
+  const { scene, cam } = stage;
+  buildMaterials();
+  const now0 = laNow(), xmas = q.has('xmas') ? q.get('xmas') !== '0' : (now0.month === 12 || (now0.month === 1 && now0.day <= 6));
+  const A = buildArch(scene);
+  const room = buildRoom(scene, { xmas });
+  const outside = buildOutside(scene, { onPalms: ps => { if (!started) return; for (const p of ps) { p.userData.grow = 0; p.scale.setScalar(0.001); } } });
+  const light = createLight(stage);
+  const life = createLife({ scene, cam, room, hero, canvas, reduced: still.matches });
+  const screens = createScreens(room);
+
+  /* ---------- camera: a fixed three-quarter view that fits the model into its part of the hero ---------- */
+  const FIT = [];
+  { const B0 = BAL.z0 - 0.18; for (const [x, y, z] of [[X0 - T, 2.62, B0], [X0 - T, 2.62, ZE + T], [X0 - T, GY, ZE + T], [X0 - T, GY, B0], [X1 + T, 1.2, B0], [X1 + T, GY, B0], [X1 + T, GY, ZE + T], [X1 + T, 0.5, ZE + T], [X1 - 0.1, 2.35, -4.0], [X1 - 0.56, 1.8, Z1 - 0.58], [X0 - T, GY, ZE + 1.0], [X1 + 0.9, GY, 0]]) FIT.push(new V3(x, y, z)); }
+  const view = { az: 0.5, el: 0.57, fov: 20, d: 30, t: new V3(0, 0.5, 0), cx: 0, cy: 0, hw: 10, hh: 6, amp: 0.2 };
+  const base = { az: 0.5, el: 0.57 };
+  function band() { // where the model sits, in NDC
+    const a = stage.size.w / stage.size.h;
+    if (a < 0.9) return { x0: -0.98, x1: 0.98, y0: -0.9, y1: 0.66, fov: 24, amp: 0.07, az: 0.32, port: true };
+    if (a < 1.25) return { x0: -0.2, x1: 0.98, y0: -0.92, y1: 0.6, fov: 21, amp: 0.14 };
+    return { x0: -0.1, x1: 1.02, y0: -1.04, y1: 0.86, fov: 20, amp: 0.15 };
+  }
+  const tmp = new V3(), tmp2 = new V3(), camR = new V3(), camU = new V3();
+  function pose(az, el, d, t) { const c = Math.cos(el); cam.position.set(t.x + Math.sin(az) * c * d, t.y + Math.sin(el) * d, t.z + Math.cos(az) * c * d); cam.lookAt(t); cam.updateMatrixWorld(); }
+  function fit() {
+    const b = band(), w = stage.size.w, h = stage.size.h; view.fov = b.fov; view.amp = b.amp; base.az = b.az ?? 0.5;
+    cam.clearViewOffset(); cam.fov = b.fov; cam.aspect = w / h; cam.near = 4; cam.far = 160; cam.updateProjectionMatrix();
+    const bw = (b.x1 - b.x0) / 2, bh = (b.y1 - b.y0) / 2; view.cx = (b.x0 + b.x1) / 2; view.cy = (b.y0 + b.y1) / 2;
+    const t = view.t.set(0, 0.6, 0.2); let d = 34;
+    for (let pass = 0; pass < 10; pass++) {
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      for (const az of [base.az - b.amp, base.az, base.az + b.amp]) { pose(az, base.el, d, t); for (const p of FIT) { tmp.copy(p).project(cam); x0 = Math.min(x0, tmp.x); x1 = Math.max(x1, tmp.x); y0 = Math.min(y0, tmp.y); y1 = Math.max(y1, tmp.y); } }
+      pose(base.az, base.el, d, t);
+      const k = Math.max((x1 - x0) / 2 / bw, (y1 - y0) / 2 / bh); d *= lerp(1, k, 0.9);
+      const hh = d * Math.tan(b.fov * DEG / 2), hw = hh * w / h; camR.setFromMatrixColumn(cam.matrixWorld, 0); camU.setFromMatrixColumn(cam.matrixWorld, 1);
+      t.addScaledVector(camR, (x0 + x1) / 2 * hw * 0.8).addScaledVector(camU, (y0 + y1) / 2 * hh * 0.8);
+    }
+    view.d = d; view.hh = d * Math.tan(b.fov * DEG / 2); view.hw = view.hh * w / h; view.bw = bw; view.bh = bh;
+    // the island of ground: sized to the same part of the hero, so it never runs under the page's text
+    const hwB = view.hw * bw, hhB = view.hh * bh / Math.sin(base.el);
+    if (b.port) outside.U.uIsle.value.set(hwB * 5, hwB * 5, hhB * 5, hhB * 5); else outside.U.uIsle.value.set(hwB * 0.96, hwB * 5, hhB * 5, hhB * 5);
+    isle.copy(outside.U.uIsle.value);
+    outside.U.uCenter.value.set(t.x, t.z);
+  }
+  const isle = new THREE.Vector4();
+  const CLOSE = { t: new V3(-1.35, 0.75, -2.45), k: 0.34, az: 0.86, el: 0.46 };
+  const dbg = { cam: null };
+  function camTick(time) {
+    if (dbg.cam) { const c = dbg.cam; cam.clearViewOffset(); pose(c.az ?? base.az, c.el ?? base.el, c.d, tmp2.set(c.t[0], c.t[1], c.t[2])); outside.U.uRight.value.set(Math.cos(c.az ?? base.az), -Math.sin(c.az ?? base.az)); return; }
+    const e = INTRO.cam, sway = still.matches ? 0 : Math.sin(time * 2 * PI / 46) * view.amp;
+    const az = lerp(CLOSE.az, base.az, e) + sway * e, el = lerp(CLOSE.el, base.el, e), d = view.d * lerp(CLOSE.k, 1, e);
+    tmp2.copy(CLOSE.t).lerp(view.t, e);
+    pose(az, el, d, tmp2);
+    const w = stage.size.w, h = stage.size.h; cam.setViewOffset(w, h, -view.cx * w / 2, view.cy * h / 2, w, h);
+    outside.U.uRight.value.set(Math.cos(az), -Math.sin(az));
+  }
+
+  /* ---------- the real time and weather in Pacific Beach ---------- */
+  const WX = { rise: 6.8, set: 16.8, t: null, code: null, cloud: 0, vis: 20000 };
+  const WORD = c => c == null ? '' : c === 0 ? 'clear' : c <= 2 ? 'partly cloudy' : c === 3 ? 'overcast' : c <= 48 ? 'foggy' : c <= 57 ? 'drizzly' : c <= 67 ? 'rainy' : c <= 77 ? 'snowy?!' : c <= 82 ? 'showers' : 'stormy';
+  const liveEl = document.getElementById('studio-live');
+  let forced = null, rain = null;
+  const NIGHT = new THREE.Color('#1b2130'), DUSK = new THREE.Color('#f3dfcd'), PAP = new THREE.Color(PAPER), bg = new THREE.Color();
+  function setRain(on, heavy) {
+    if (on && !rain) { const n = heavy ? 1300 : 650, pos = new Float32Array(n * 6); for (let i = 0; i < n; i++) { const x = (Math.random() - 0.5) * 26, y = Math.random() * 14 - 0.3, z = (Math.random() - 0.5) * 26 - 3; pos.set([x, y, z, x + 0.02, y - 0.35, z], i * 6); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); rain = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#c9d6e2', transparent: true, opacity: 0.5 })); rain.frustumCulled = false; scene.add(rain); }
+    if (!on && rain) { scene.remove(rain); rain.geometry.dispose(); rain = null; }
+  }
+  function rainTick(dt) { if (!rain) return; const a = rain.geometry.attributes.position, p = a.array; for (let i = 0; i < p.length; i += 6) { let y = p[i + 1] - dt * 9; if (y < -0.3) y += 14; p[i + 1] = y; p[i + 4] = y - 0.35; } a.needsUpdate = true; }
+  function applyLive() {
+    const n = laNow(), hours = forced != null ? forced : n.f;
+    const c = WX.code, fog = c === 45 || c === 48 || WX.vis < 3000, wet = c != null && ((c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95), gray = forced != null && !q.has('wx') ? 0 : (wet || fog ? 1 : clamp((WX.cloud - 55) / 40, 0, 1));
+    light.set(hours, { rise: WX.rise, set: WX.set, gray, fog });
+    setRain(wet && !q.has('dry'), c >= 63);
+    if (liveEl) { const hh = n.h % 12 || 12, ap = n.h < 12 ? 'AM' : 'PM'; liveEl.textContent = `Live from North Pacific Beach · ${hh}:${String(n.m).padStart(2, '0')} ${ap}${WX.t != null ? ` · ${Math.round(WX.t)}°F${WX.code != null ? `, ${WORD(WX.code)}` : ''}` : ''}`; }
+  }
+  light.onChange(S => {
+    const k = S.lamps, L = room.lamps;
+    const on = k > 0.02, set = (l, v) => { if (!l) return; l.intensity = v; l.visible = v > 0.01; };
+    set(L.floor, 6 * k); set(L.desk, 2.2 * k); set(L.shelf, 2.0 * k); set(L.balcony, 2.6 * k); set(L.tree, 4.2 * k); set(L.kitchen, 2.4 * k); screens.setLamps(on);
+    M.bulb.emissiveIntensity = 0.15 + 3.2 * k; M.shadeLamp.emissiveIntensity = 0.05 + 1.5 * k; M.string.emissiveIntensity = 0.1 + 3.4 * k; if (L.treeBulbs) L.treeBulbs.emissiveIntensity = 0.9 + 3 * k;
+    screens.setNight(S.night);
+    bg.copy(PAP).lerp(DUSK, S.dusk * 0.5).lerp(NIGHT, smooth(0.42, 0.58, S.night));
+    hero.style.setProperty('--sky', '#' + bg.getHexString()); hero.classList.toggle('night', S.night > 0.5);
+    outside.U.uInk.value.set(S.night > 0.5 ? '#cfd6e4' : '#1C1B19'); outside.U.uLines.value = S.night > 0.5 ? 0.07 : 0.11; outside.U.uWaterDark.value = S.night * 0.55;
+    stage.finalMat.uniforms.uAOTint.value.set(S.night > 0.5 ? '#05070c' : '#33241f');
+  });
+  async function getWeather() {
+    try {
+      const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=32.80&longitude=-117.25&current=temperature_2m,weather_code,cloud_cover,visibility&daily=sunrise,sunset&temperature_unit=fahrenheit&timezone=America%2FLos_Angeles&forecast_days=1');
+      const d = await r.json(); WX.t = d.current.temperature_2m; WX.code = d.current.weather_code; WX.cloud = d.current.cloud_cover; WX.vis = d.current.visibility ?? 20000;
+      const hm = s => { const m = String(s).match(/T(\d+):(\d+)/); return m ? +m[1] + m[2] / 60 : null; }; WX.rise = hm(d.daily.sunrise[0]) ?? 6.8; WX.set = hm(d.daily.sunset[0]) ?? 16.8;
+    } catch (_) { /* offline: keep the clock, skip the weather */ }
+    applyLive();
+  }
+  if (q.has('t')) forced = +q.get('t');
+  if (q.has('wx')) { WX.code = +q.get('wx'); WX.cloud = 90; }
+
+  /* ---------- the load-in: start close on the desk, pull back while the room drops into place ---------- */
+  const INTRO = { on: !still.matches && !q.has('nointro'), t: 0, cam: 1, done: true, go: false, dog: false };
+  const drops = room.items.filter(i => i.order > 0).sort((a, b) => a.order - b.order || a.z - b.z);
+  function introSetup() {
+    if (!INTRO.on) { hint.show(); return; }
+    INTRO.done = false; INTRO.cam = 0; INTRO.t = 0; hero.classList.add('intro'); // keeps the headline clear while the camera is still close
+    drops.forEach((it, i) => { it.at = 0.55 + it.order * 0.2 + (i % 3) * 0.05; it.g.visible = false; });
+    for (const p of room.plants) { const f = p.userData.foliage; if (f) f.scale.setScalar(0.001); }
+    life.dog.g.visible = false; life.hold(true);
+    for (const p of outside.palms) p.scale.setScalar(0.001);
+    outside.U.uIsle.value.copy(isle).multiplyScalar(0.3);
+  }
+  // anything that finishes loading after the room is already up grows in instead of popping
+  function lateGrow(dt) { for (const p of outside.palms) { const g = p.userData.grow; if (g == null || g >= 1) continue; const n = p.userData.grow = Math.min(1, g + dt / 1.1); p.scale.setScalar(Math.max(0.001, back(n))); } }
+  function introTick(dt) {
+    if (INTRO.done) return;
+    if (!INTRO.go) { if (seen < 0.3 && !manual) return; INTRO.go = true; } // hold the opening shot until enough of the scene is on screen
+    const t = (INTRO.t += dt);
+    INTRO.cam = ease(clamp((t - 0.35) / 3.4, 0, 1));
+    if (t > 1.9) hero.classList.remove('intro');
+    for (const it of drops) { const u = clamp((t - it.at) / 0.62, 0, 1); if (u <= 0) continue; it.g.visible = true; const flat = it.id === 'rug' || it.id === 'runner'; it.g.position.y = it.y + (1 - bounce(u)) * (flat ? 0.5 : 1.7); const s = flat ? lerp(0.6, 1, back(u)) : 1; it.g.scale.set(s, 1, s); }
+    for (const p of room.plants) { const f = p.userData.foliage; if (!f) continue; let par = p, at = 2.3; while (par) { const it = drops.find(d => d.g === par); if (it) { at = it.at + 0.5; break; } par = par.parent; } const u = clamp((t - at) / 0.8, 0, 1); f.scale.setScalar(Math.max(0.001, back(u))); }
+    for (const p of outside.palms) { if (p.userData.grow != null) continue; const u = clamp((t - 2.5 - (p.position.x + 10) * 0.03) / 1.1, 0, 1); p.scale.setScalar(Math.max(0.001, back(u))); }
+    outside.U.uIsle.value.copy(isle).multiplyScalar(lerp(0.3, 1, ease(clamp((t - 0.6) / 3.2, 0, 1))));
+    if (!INTRO.dog && t > 3.3 && life.dog.ready) { INTRO.dog = true; const d = life.dog; d.x = room.spots.door.x; d.z = room.spots.door.z; d.y = 0; d.r = d.tr = PI; d.g.visible = true; life.B.lie = false; life.hold(false); life.visitDad(); }
+    if (t > 5.2 && INTRO.dog) { INTRO.done = true; INTRO.cam = 1; for (const it of drops) { it.g.visible = true; it.g.position.y = it.y; it.g.scale.set(1, 1, 1); } for (const p of room.plants) p.userData.foliage && p.userData.foliage.scale.setScalar(1); for (const p of outside.palms) if (p.userData.grow == null) p.scale.setScalar(1); outside.U.uIsle.value.copy(isle); hint.show(); }
+    else if (t > 9 && !INTRO.dog) { INTRO.dog = true; life.hold(false); }
+  }
+
+  /* ---------- the hint chip and taps ---------- */
+  const hintEl = document.getElementById('studio-hint'), HINTP = new V3(0.25, 0, 2.2);
+  const hint = {
+    on: false, t: 0, show() { if (!hintEl || hint.used) return; hint.on = true; hint.t = 0; hintEl.hidden = false; hintEl.classList.add('in'); },
+    hide() { hint.on = false; hint.used = true; if (hintEl) hintEl.hidden = true; },
+    place(dt) { // it points at the floor for a little while, then gets out of the way
+      if (!hint.on) return; if ((hint.t += dt) > 16) { hint.hide(); return; } if (hint.t > 15) hintEl.style.opacity = String(16 - hint.t);
+      tmp.copy(HINTP).project(cam); hintEl.style.left = (canvas.offsetLeft + (tmp.x * 0.5 + 0.5) * stage.size.w).toFixed(1) + 'px'; hintEl.style.top = (canvas.offsetTop + (-tmp.y * 0.5 + 0.5) * stage.size.h).toFixed(1) + 'px';
+    },
+  };
+  if (hintEl) hintEl.addEventListener('click', e => { e.stopPropagation(); if (!INTRO.done) return; hint.hide(); life.toss(HINTP.x + (Math.random() - 0.5) * 0.6, HINTP.z + (Math.random() - 0.5) * 0.4); });
+  const ndc = new THREE.Vector2(); let down = null;
+  canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  canvas.addEventListener('pointerup', e => {
+    if (!down || !INTRO.done) { down = null; return; }
+    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t; down = null; if (moved > 9 || dt > 600) return;
+    const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    const what = life.tap(ndc, [A.floor, A.balFloor]); if (what) hint.hide();
+  });
+
+  /* ---------- the loop: only while the hero is on screen ---------- */
+  let visible = true, seen = 1, lost = false, running = false, manual = false, started = false, last = 0, time = 0, slow = 0.016, frames = 0, liveT = 0, shown = false;
+  function update(dt, draw = true) {
+    time += dt;
+    introTick(dt); camTick(time);
+    life.tick(dt, time); outside.tick(time); screens.tick(dt, time); rainTick(dt);
+    hint.place(dt); lateGrow(dt);
+    if (!draw) return;
+    stage.render(dt);
+    if (!shown) { shown = true; hero.classList.add('live'); }
+  }
+  function frame(now) {
+    if (!running) return; requestAnimationFrame(frame);
+    const raw = (now - last) / 1000; last = now; const dt = Math.min(0.05, Math.max(0.001, raw));
+    update(dt);
+    // if the device can't keep up, step the quality down once or twice
+    if (++frames > 6 && raw < 0.5) { slow = slow * 0.9 + raw * 0.1; if (frames > 26 && slow > 0.036) { slow = 0.016; frames = 0; if (stage.lower()) console.info('studio: lighter quality,', stage.tierName); } }
+    if ((liveT += dt) > 30) { liveT = 0; applyLive(); }
+  }
+  function setRun() { const want = started && visible && !lost && !document.hidden && !manual; if (want && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); } else if (!want) running = false; }
+  if ('IntersectionObserver' in window) { seen = 0; new IntersectionObserver(es => { const e = es[es.length - 1]; visible = e.isIntersecting; seen = e.intersectionRatio; setRun(); }, { threshold: [0, 0.02, 0.3, 0.31, 0.6] }).observe(canvas); }
+  document.addEventListener('visibilitychange', setRun);
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; setRun(); hero.classList.remove('live'); hero.classList.add('nogl'); });
+  canvas.addEventListener('webglcontextrestored', () => { lost = false; hero.classList.remove('nogl'); hero.classList.add('live'); setRun(); });
+  let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { stage.resize(); fit(); if (!INTRO.done) outside.U.uIsle.value.copy(isle).multiplyScalar(0.3); }, 120); });
+
+  // wait for Jack, Apollo and the palms (briefly), draw one hidden frame so every shader is ready, then start
+  function start() {
+    if (started) return; started = true;
+    stage.resize(); fit(); applyLive(); camTick(0);
+    try {
+      stage.render(0);
+      // if this device can't draw the full pipeline the frame comes out empty: check the middle of the room and fall back to the plain renderer
+      if (stage.tier.post) { const gl = stage.R.getContext(), px = new Uint8Array(4), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight; let hit = 0; for (const [ox, oy] of [[0, 0], [0.12, 0.1], [-0.12, -0.1]]) { gl.readPixels(Math.round((view.cx + ox + 1) / 2 * W), Math.round((view.cy + oy + 1) / 2 * H), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (px[3] > 20) hit++; } if (!hit) { console.info('studio: plain renderer'); stage.setTier('low'); stage.render(0); } }
+    } catch (e) { console.warn('studio', e); }
+    introSetup(); camTick(0); setRun();
+  }
+  fit(); applyLive();
+  Promise.race([Promise.all([life.ready, outside.ready]), new Promise(r => setTimeout(r, 4500))]).then(start, start);
+  getWeather(); setInterval(getWeather, 15 * 60 * 1000);
+  window.__studio = {
+    stage, light, view, base, room, life, outside, screens, M, THREE, scene, cam, INTRO, fit, dbg,
+    setTime(h) { forced = h; applyLive(); }, manual() { manual = true; running = false; start(); }, step(dt = 1 / 60, n = 1) { start(); for (let i = 0; i < n; i++) update(dt); }, sim(dt = 1 / 30, n = 1) { for (let i = 0; i < n; i++) update(dt, false); }, skipIntro() { if (!INTRO.done) { INTRO.t = 20; INTRO.dog = true; life.dog.g.visible = true; life.hold(false); introTick(0); } },
+  };
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
