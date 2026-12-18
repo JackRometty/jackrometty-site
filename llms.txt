@@ -26,6 +26,15 @@ Best Buy, SKIMS, Spanx, Stanley, WWE, Black Rifle Coffee, NOBULL, Pit Viper, Asc
 
 ## AI Workbench: 2027 builds (released)
 
+### Fishing with Jack: Mission Bay (2026-12-18, Live)
+Before we go fishing: the two rigs we'll use, how to tie them, and how to fish them from a paddleboard.
+What it is: A 3D guide I send friends before a Saturday on Mission Bay. The Rig tab shows the whole setup, then builds it piece by piece. Underwater shows the cast, how it sits on the sand, and why fish bite. Board view shows the rod rhythm from a paddleboard. Two rigs only: a squid jighead and a Carolina rig.
+Why: Every trip started with me explaining the same rigs on the dock. I wanted friends to show up already knowing what we're fishing and why.
+What the AI did: Claude researched the local species, rigs and current California fishing rules, modeled each part and the paddleboard scene in 3D with Three.js, and wrote the step-by-step build.
+What I learned: Narrowing it down made it good. It started as every rig for every spot in San Diego; cutting it to one trip, two rigs and one place made it something people actually use.
+Built with: Claude, Three.js, artifacts
+Links: Try it: https://claude.ai/artifact/NSbFCA2YVyachU7qstYqvL
+
 ### Mission Bay Daily (2026-12-13, Live)
 Should I go out on the bay right now? One page answers it for six activities.
 What it is: A conditions board for Mission Bay in San Diego. Pick fishing, paddleboarding, kayaking, swimming, sailing or boating and get a verdict for right now, the best window for each of the next seven days, and where on the bay to go. The home screen is a sun arc with six rings, one per activity: the brighter the arc, the better the hour.

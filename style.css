@@ -98,6 +98,7 @@ img{max-width:100%;display:block}
 .entry time{padding-top:4px;font:400 14px var(--mono);color:var(--muted)}
 .th{height:200px;overflow:hidden;background:var(--paper2);border:1px solid var(--rule)}
 .th img{width:100%;height:100%;object-fit:cover;object-position:top}
+.th img[src$="rig-explorer.jpg"]{object-position:left center}
 .th.g{display:grid;place-items:center;background-image:linear-gradient(to right,#EFE8DA 1px,transparent 1px),linear-gradient(to bottom,#EFE8DA 1px,transparent 1px);background-size:24px 24px}
 .gl{width:110px;height:92px;fill:none;stroke:var(--ink2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .gl .r{stroke:var(--red)}
