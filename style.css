@@ -201,7 +201,10 @@ details p{margin-top:10px;color:var(--ink2);font-size:15.5px}
 @media(max-width:860px){.wbhero{grid-template-columns:minmax(0,1fr)}}
 
 /* home hero: the live studio */
-.hero.studio{padding:0;min-height:clamp(600px,86vh,860px);display:flex;align-items:center;background:#F6F3EC url(studio/poster-wide.jpg) center/cover no-repeat}
+.hero.studio{padding:0;min-height:clamp(600px,86vh,860px);display:flex;align-items:center;background:#F6F3EC}
+.hero.studio.nogl{background:#F6F3EC url(studio/poster-wide.jpg) center/cover no-repeat}
+.studio-tilt{position:absolute;inset:0;z-index:1;pointer-events:none;-webkit-backdrop-filter:blur(2.6px);backdrop-filter:blur(2.6px);-webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.85) 14%,transparent 38%,transparent 84%,#000 100%);mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.85) 14%,transparent 38%,transparent 84%,#000 100%);opacity:0;transition:opacity 1.2s}
+.hero.studio.live .studio-tilt{opacity:1}
 .hero.studio::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(246,243,236,.96) 0%,rgba(246,243,236,.9) 30%,rgba(246,243,236,.55) 44%,rgba(246,243,236,0) 58%)}
 #studio-c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;opacity:0;transition:opacity .8s;cursor:pointer}
 .hero.studio.live #studio-c{opacity:1}
@@ -221,7 +224,9 @@ details p{margin-top:10px;color:var(--ink2);font-size:15.5px}
 .studio-bub.pop{animation:sbp .3s cubic-bezier(.3,1.7,.5,1)}
 @keyframes sbp{from{transform:translate(-50%,-100%) scale(.5)}to{transform:translate(-50%,-100%) scale(1)}}
 @media (max-width:760px){
-.hero.studio{flex-direction:column;align-items:stretch;justify-content:flex-start;min-height:900px;background-image:url(studio/poster-tall.jpg);background-position:center bottom}
+.hero.studio{flex-direction:column;align-items:stretch;justify-content:flex-start;min-height:900px}
+.hero.studio.nogl{background-image:url(studio/poster-tall.jpg);background-position:center bottom}
+.studio-tilt{-webkit-mask-image:linear-gradient(180deg,transparent 0%,transparent 52%,#000 58%,transparent 72%,transparent 92%,#000 100%);mask-image:linear-gradient(180deg,transparent 0%,transparent 52%,#000 58%,transparent 72%,transparent 92%,#000 100%)}
 .hero.studio::before{background:linear-gradient(180deg,rgba(246,243,236,.97) 0%,rgba(246,243,236,.93) 44%,rgba(246,243,236,.55) 52%,rgba(246,243,236,0) 60%)}
 .hero.studio .wrap{padding-top:34px;padding-bottom:0}
 .studio-note{position:relative;z-index:2;left:auto;right:auto;bottom:auto;margin:20px max(18px,4vw) 0;max-width:none;font-size:13.5px;background:none;border:0;border-left:2px solid var(--red);padding:2px 0 2px 12px}

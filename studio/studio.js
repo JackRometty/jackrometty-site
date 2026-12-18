@@ -1,4 +1,5 @@
-/* Jack's studio, live: the home page hero. Three.js r147. Low-poly Apollo and Jack: Quaternius, CC0. */
+/* Jack's studio, live: the home page hero. Three.js r147. Low-poly Apollo, Jack and palms: Quaternius, CC0. */
+try{const c=document.createElement('canvas');if(!(c.getContext('webgl2')||c.getContext('webgl')))throw 0}catch(e){var h=document.getElementById('studio');if(h)h.classList.add('nogl')}
 ( function () {
 
 	/**
@@ -4133,13 +4134,13 @@ const V3=THREE.Vector3, PI=Math.PI, DEG=PI/180;
 THREE.ColorManagement.legacyMode=false;
 
 /* ---------- plan (meters). Main room 14' x 20'. Front (-z) = slider + balcony. Back (+z) = hallway, bath, entry ---------- */
-const KX=1.08,W=4.27*KX, D=6.1, H=2.6, T=0.14;
+const KX=1.14,KZ=1.13,W=4.27*KX, D=6.1*KZ, H=2.6, T=0.14;
 const X0=-W/2, X1=W/2, Z0=-D/2, Z1=D/2;
 const HX=-0.95*KX, ZE=Z1+2.55;              // hallway runs x X0..HX, from Z1 back to the entry door at ZE
 const ROOM={x0:X0,x1:X1,z0:Z0,z1:Z1};
 const HALL={x0:X0,x1:HX,z0:Z1,z1:ZE};
 const BAL={x0:X0,x1:X1,z0:Z0-1.22,z1:Z0};
-const KIT={x0:X1-0.64,x1:X1,z0:Z0,z1:1.6};
+const KIT={x0:X1-0.64,x1:X1,z0:Z0,z1:1.6*KZ};
 const CLOSET={x0:HX,x1:HX+0.62,z0:Z1+1.25,z1:ZE};
 
 /* ---------- renderer ---------- */
@@ -4561,8 +4562,8 @@ const byId=Object.fromEntries(items.map(i=>[i.id,i]));
 
 /* ---------- layouts: [x, z, degrees, open] ---------- */
 const P={
- jack:{tall:[-1.93,-2.6,90],console:[-1.93,-1.38,90],murphy:[-1.9,0.3,90],shoe:[-1.93,1.9,90],lamp:[-1.83,2.84,90],cot:[-1.25,0.35,90],apollo:[-1.25,0.32,-10],
-   desk:[-1.15,-2.74,0],chair:[-1.15,-2.15,180],plant:[-0.37,-2.85,0],sofa:[0.25,-0.25,-90],runner:[1.15,-0.75,0],bowls:[-0.45,2.88,0],snuffle:[0.45,1.95,20],bartable:[-1.35,-4.05,0],stool:[-1.35,-3.62,180]},
+ jack:{tall:[-1.93,-2.6,90],console:[-1.93,-1.38,90],murphy:[-1.9,1.76,90],shoe:[-1.96,4.05,90],lamp:[-1.83,2.84,90],cot:[-1.25,0.35,90],apollo:[-1.25,0.32,-10],
+   desk:[-1.15,-2.74,0],chair:[-1.15,-2.15,180],plant:[-0.37,-2.85,0],sofa:[0.25,-0.25,-90],runner:[1.15,-0.75,0],bowls:[-0.45,2.88,0],snuffle:[0.45,1.95,20],bartable:[-1.35,-3.91,0],stool:[-1.35,-3.53,180]},
  bed:{tall:[-1.93,-2.6,90],console:[-1.93,-1.38,90],murphy:[-0.83,0.5,90,1],shoe:[-1.93,2.15,90],lamp:[0.6,2.84,90],cot:[-0.6,2.32,0],apollo:[-0.6,2.32,80],
    desk:[-1.15,-2.74,0],chair:[-1.15,-2.15,180],plant:[-1.6,-3.7,0],sofa:[0.45,-1.65,-90],runner:[1.15,-0.75,0],bowls:[-0.45,2.88,0],snuffle:[1.0,1.95,20],bartable:[0.6,-4.03,0],stool:[0.6,-3.6,180]},
  party:{tall:[-1.93,-2.6,90],console:[-1.93,-1.38,90],murphy:[-1.9,0.3,90],shoe:[-1.93,1.9,90],lamp:[-0.9,-2.0,90],cot:[-1.4,-0.9,90],apollo:[-1.4,-0.92,-10],
@@ -4697,8 +4698,8 @@ function landTick(dt,t){for(const it of items){if(!it.on||it.id==='apollo')conti
 
 // the real setup: Jack's actual furniture where it actually is
 function real(){for(const sp of SPOTS)sp.g.visible=false;
-  for(const it of items){if(it.id==='apollo')continue;const v=P.jack[it.id];it.on=!!v;if(v){it.x=v[0]*KX;it.z=v[1];it.r=v[2]*DEG}it.g.scale.set(1,1,1);place(it,0)}
-  const a=byId.apollo;a.x=-1.25*KX;a.z=0.32;a.r=-10*DEG;dogB.mode='rest';dogB.lie=true;dogB.t=4}
+  for(const it of items){if(it.id==='apollo')continue;const v=P.jack[it.id];it.on=!!v;if(v){it.x=v[0]*KX;it.z=v[1]*KZ;it.r=v[2]*DEG}it.g.scale.set(1,1,1);place(it,0)}
+  const a=byId.apollo;a.x=-1.25*KX;a.z=0.32*KZ;a.r=-10*DEG;dogB.mode='rest';dogB.lie=true;dogB.t=4}
 /* speech bubble */
 let bubT=0;const bub=$('studio-bub'),bv=new V3();
 function say(t,d){bub.textContent=t;bub.hidden=false;bubT=d||2.2;bub.classList.remove('pop');void bub.offsetWidth;bub.classList.add('pop')}
@@ -4879,20 +4880,20 @@ let tvClock=0,first=true,SDT=1/60,FIX=0;
 function frame(){if(!RUN||document.hidden){LOOP=false;return}requestAnimationFrame(frame);tick()}
 function tick(fx){const raw=Math.min(clock.getDelta(),0.1);SDT+=(raw-SDT)*0.15;const dt=fx||Math.min(SDT,0.05);FIX+=dt;const t=fx?FIX:clock.elapsedTime;
   camTick(dt);
-  for(const w of walls){const outside=w.n.dot(tmp.copy(cam.position).sub(w.c))>0;const s=outside?0.1:0.24;w.g.scale.y+=(s-w.g.scale.y)*(first?1:Math.min(1,dt*9))}
+  for(const w of walls){const outside=w.n.dot(tmp.copy(cam.position).sub(w.c))>0;const s=outside?0.1:(w.g===front?0.6:0.24);w.g.scale.y+=(s-w.g.scale.y)*(first?1:Math.min(1,dt*9))}
   uppers.visible=false;cans.visible=false;fxTick(dt);rainTick(dt);
   tvClock+=dt;if(tvClock>4.5){tvClock=0;tvI++;drawTV()}
   if(window.__foam)window.__foam.forEach((f,i)=>{f.position.z=-12.3-i*1.8+Math.sin(t*0.7+i*1.3)*0.5;f.material.opacity=0.55+0.25*Math.sin(t*0.7+i)});
   const dg=byId.apollo;if(dg.hop>0)dg.hop=Math.max(0,dg.hop-dt*2.2);
   jackTick(dt,t);rigJack(dt,t);lifeTick(dt,t);introTick(dt);hintTick(dt);
   if(!still.matches){tail.rotation.y=Math.sin(t*7)*0.55;head.rotation.y=Math.sin(t*0.45)*0.45;dogTick(dt,t)}rigDog(still.matches?0:dt);ballTick(dt);
-  R.render(S,cam);if(first){first=false;HERO.classList.add('live')}}
+  R.render(S,cam);if(first&&INTRO.ready){first=false;HERO.classList.add('live')}}
 
 /* ================= v2: fixed diorama camera, rigged Apollo and Jack, ball toss ================= */
 const ASSET=window.STUDIO_ASSETS||'studio/';
 // calm, pulled-back diorama framing: whole unit, the building under it, a strip of boardwalk and beach
 FIT.length=0;
-{const bx0=X0-T-0.6,bx1=X1+T+0.6;for(const x of[bx0,bx1])for(const[y,z]of[[0,ZE+T],[0.6,ZE+T],[0,BAL.z0-0.2],[0.6,BAL.z0-0.2],[0,-10.8]])FIT.push(new V3(x,y,z))}
+{const bx0=X0-T-0.3,bx1=X1+T+0.3;for(const x of[bx0,bx1])for(const[y,z]of[[0,ZE+T],[0.6,ZE+T],[0,BAL.z0-0.2],[0.6,BAL.z0-0.2],[0,-7.2]])FIT.push(new V3(x,y,z))}
 band=function(){const a=cam.aspect;return a<0.9?{x0:-0.92,x1:0.92,y0:-0.96,y1:-0.12,el:0.62,az:0.5}:a<1.25?{x0:-0.1,x1:0.95,y0:-0.9,y1:0.5,el:0.6,az:0.5}:{x0:0.1,x1:0.97,y0:-0.92,y1:0.92,el:0.6,az:0.5}};
 const _setView=setView;
 setView=function(){_setView();cam.fov=cam.aspect<0.9?24:20;cam.updateProjectionMatrix();const p=viewPose();cam.position.copy(p.p);cam.lookAt(p.t);camT.copy(p.t);
@@ -5047,9 +5048,13 @@ const lightBulbs=[];
  for(let i=0;i<7;i++){const a=i/7*PI*2,f=sph(0.15+Math.random()*0.05,i%2?M.leaf2:M.leaf,lx+Math.cos(a)*0.17,1.3+Math.random()*0.18,pz+0.22+Math.sin(a)*0.14,1,0.85,1);g.add(f)}
  for(let i=0;i<6;i++){const a=i*1.1;g.add(sph(0.035,sm('#f0d34a',.6),lx+Math.cos(a)*0.24,1.22+(i%3)*0.1,pz+0.22+Math.sin(a)*0.2))}
  // slatted shelf with small terracotta pots along the parapet
- g.add(box(1.0,0.03,0.18,wood,lx-0.95,0.62,pz+0.02));for(let i=0;i<4;i++){const x=lx-1.35+i*0.26;g.add(cyl(0.06,0.045,0.1,terra,x,0.65,pz+0.02,10));g.add(sph(0.06,M.leaf2,x,0.8,pz+0.02,1,0.8,1))}
+ g.add(box(1.0,0.03,0.18,wood,lx-1.55,0.62,pz+0.02));for(let i=0;i<4;i++){const x=lx-1.95+i*0.26;g.add(cyl(0.06,0.045,0.1,terra,x,0.65,pz+0.02,10));g.add(sph(0.06,M.leaf2,x,0.8,pz+0.02,1,0.8,1))}
  // vine on a pole
  g.add(cyl(0.12,0.1,0.26,blk,lx+0.45,0,pz+0.16,12));g.add(cyl(0.012,0.012,1.4,sm('#7a5a3a'),lx+0.45,0.2,pz+0.16,6));for(let i=0;i<6;i++)g.add(sph(0.06,M.leaf,lx+0.45+(i%2?0.04:-0.04),0.4+i*0.2,pz+0.16,1,1.2,0.8));
+
+ // Audrey ficus, left of the lemon tree: thin trunk, big oval leaves
+ {const fx=lx-0.62,fz=pz+0.24;g.add(cyl(0.17,0.13,0.34,terra,fx,0,fz,14));g.add(cyl(0.02,0.028,1.2,sm('#b7a58c'),fx,0.3,fz,6));
+  const leaf=sm('#2f6a3c',.7),leaf2=sm('#3f7d4a',.7);for(let i=0;i<14;i++){const a=i*2.4,y=0.85+(i/14)*0.75,r=0.1+((i*7)%5)*0.03;const l=sph(0.085,i%2?leaf:leaf2,fx+Math.cos(a)*r,y,fz+Math.sin(a)*r,1,0.25,1.5);l.rotation.set(0.6*Math.sin(a),a,0.5);g.add(l)}}
  // fishing rods and a net leaning in the blue corner
  const rc=BAL.x1-0.12;for(let i=0;i<3;i++){const r=box(0.014,1.9,0.014,sm(i?'#1d1d1f':'#d9d9d9',.4),rc-i*0.05,0,BAL.z1-0.16-i*0.04);r.rotation.z=0.12+i*0.04;r.rotation.x=-0.05;g.add(r)}
  const net=new THREE.Mesh(new THREE.TorusGeometry(0.17,0.012,6,20),blk);net.position.set(rc-0.05,1.0,BAL.z0+0.55);net.rotation.y=PI/2;net.rotation.z=0.1;g.add(net);
@@ -5114,10 +5119,21 @@ camTick=function(dt){const k=still.matches?0:1;orbT+=dt*k;const e=INTRO.cam,amp=
   const a=Math.sin(orbT*2*PI/46)*amp*k+(1-e)*0.55*k;
   const off=tv3.copy(CAMB.p).sub(PIV);off.applyAxisAngle(YAX,a);off.multiplyScalar(1+(1-e)*0.35*k);off.y+=(1-e)*2*k;cam.position.copy(PIV).add(off);
   tq.copy(CAMB.t).sub(PIV).applyAxisAngle(YAX,a);cam.lookAt(tq.add(PIV))};
+function lateProps(){const g=new THREE.Group();g.userData.drop=1;L.add(g);const terra=sm('#c06a45',.85),pz=BAL.z0+0.12;
+ // bar table: topiary and little pots on top, an arched mirror on the white wall, pots along the parapet
+ {const bt=byId.bartable,tx=bt.x,tz=bt.z,top=1.02;g.add(cyl(0.11,0.08,0.16,terra,tx+0.25,top,tz,12));g.add(cyl(0.012,0.012,0.3,sm('#7a5a3a'),tx+0.25,top+0.14,tz,6));g.add(sph(0.13,M.leaf,tx+0.25,top+0.55,tz));
+  g.add(cyl(0.08,0.07,0.12,sm('#9aa0a4',.8),tx+0.5,top,tz+0.02,12));g.add(sph(0.07,M.leaf2,tx+0.5,top+0.2,tz+0.02,1,1.3,1));
+  g.add(cyl(0.12,0.1,0.14,terra,tx-0.15,top,tz-0.02,12));for(let i=0;i<5;i++)g.add(sph(0.05,M.leaf,tx-0.15+(i%3-1)*0.05,top+0.17+(i>>1)*0.04,tz-0.02+(i%2?0.03:-0.03)));
+  const mir=new THREE.Mesh(new THREE.CapsuleGeometry(0.2,0.5,4,16),new THREE.MeshStandardMaterial({color:'#dfe9ee',metalness:.6,roughness:.15}));mir.scale.z=0.08;mir.position.set(BAL.x0+0.03,1.05,tz+0.5);g.add(mir);
+  const fr=new THREE.Mesh(new THREE.CapsuleGeometry(0.22,0.5,4,16),sm('#c9a24f',.5));fr.scale.z=0.06;fr.position.set(BAL.x0+0.02,1.05,tz+0.5);g.add(fr);mir.rotation.y=fr.rotation.y=PI/2;
+  for(const[x,c]of[[tx+0.95,'#2f6a3c'],[tx+1.25,'#4f8a45'],[tx+1.55,'#3f7d4a']]){g.add(cyl(0.11,0.09,0.2,terra,x,0,pz+0.15,12));g.add(sph(0.13,sm(c,.8),x,0.32,pz+0.15,1,0.9,1))}}
+ // the plant stand by the desk, twice as wide
+ {const p=byId.plant,ud=p.g.userData;p.g.userData={};const c=p.g.clone(true);p.g.userData=ud;c.position.x+=0.36;c.userData.drop=1;L.add(c);BLK.push({x:p.x+0.36,z:p.z,r:0.18})}
+ shade(g)}
 // load-in: I'm at the desk, then the room drops in piece by piece, then Apollo hops in
 const INTRO={on:!still.matches,t:0,list:[],ready:false,cam:still.matches?1:0,dogAt:0,done:false};
 const bounce=u=>{const n=7.5625,d=2.75;if(u<1/d)return n*u*u;if(u<2/d)return n*(u-=1.5/d)*u+0.75;if(u<2.5/d)return n*(u-=2.25/d)*u+0.9375;return n*(u-=2.625/d)*u+0.984375};
-function introSetup(){INTRO.ready=true;if(!INTRO.on){INTRO.done=true;showHint();return}
+function introSetup(){INTRO.ready=true;lateProps();if(!INTRO.on){INTRO.done=true;showHint();return}
   const bb=new THREE.Box3(),c=new V3();
   const objs=items.filter(i=>i.on&&!['desk','chair','apollo'].includes(i.id)).map(i=>i.g).concat(L.children.filter(o=>o.userData.drop));
   objs.sort((a,b)=>{bb.setFromObject(a);const ca=bb.getCenter(new V3());bb.setFromObject(b);const cb=bb.getCenter(new V3());return Math.hypot(ca.x+1.2,ca.z+2.7)-Math.hypot(cb.x+1.2,cb.z+2.7)});
