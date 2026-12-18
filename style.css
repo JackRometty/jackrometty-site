@@ -130,8 +130,10 @@ details p{margin-top:10px;color:var(--ink2);font-size:15.5px}
 .yr{display:grid;grid-template-columns:100px minmax(0,1fr);gap:16px 28px;margin-top:36px;padding-top:16px;border-top:1px solid var(--ink)}
 .yr h3{font:400 15px var(--mono);color:var(--red);padding-top:6px}
 .yr ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:22px 36px}
-.yr li{display:flex;flex-direction:column;gap:4px}
-.yr li div{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.yr li{display:grid;grid-template-columns:80px minmax(0,1fr);gap:16px;align-items:start}
+.yr .tn{width:80px;height:80px;object-fit:cover;border:1px solid var(--rule);background:var(--paper2);display:block}
+.yr .tx{display:flex;flex-direction:column;gap:4px}
+.yr .hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
 .yr b{font-stretch:78%;font-weight:600;font-size:22px;line-height:1.15}
 .yr em{font-style:normal;font:500 12.5px var(--mono);color:var(--red)}
 .yr p{color:var(--ink2);font-size:15.5px}
