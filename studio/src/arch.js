@@ -77,9 +77,9 @@ export function buildArch(scene) {
   base(X0, Z0, X0 + 0.012, ZE); base(X0, Z0, SL[0] - 0.05, Z0 + 0.012); base(X1 - 0.012, kz, X1, Z1); base(HX, Z1 - 0.012, X1, Z1);
   base(HX - 0.012, Z1, HX, BD[0]); base(HX - 0.012, BD[1], HX, CLOSET.z0); base(X0, ZE - 0.012, DOOR[0], ZE); base(DOOR[1], ZE - 0.012, HX, ZE);
   // sliding door: the left panel is fixed, the right one is slid open behind it
-  const sz = Z0 - T / 2, mid = (SL[0] + SL[1]) / 2, fh = CUT.front - 0.012;
+  const sz = Z0 - T / 2, mid = (SL[0] + SL[1]) / 2, fh = CUT.front - 0.012, panes = [];
   const frame = (x, z, wd) => { tg.add(box(0.04, fh, 0.03, tr, x - wd / 2 + 0.02, 0.012, z)); tg.add(box(0.04, fh, 0.03, tr, x + wd / 2 - 0.02, 0.012, z)); tg.add(box(wd, 0.05, 0.03, tr, x, 0.012, z));
-    const gl = new THREE.Mesh(new THREE.PlaneGeometry(wd - 0.08, fh - 0.05), M.glass); gl.position.set(x, 0.062 + (fh - 0.05) / 2, z); gl.userData.noCast = true; gl.userData.noBake = true; tg.add(gl); };
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(wd - 0.08, fh - 0.05), M.glass); gl.position.set(x, 0.062 + (fh - 0.05) / 2, z); gl.userData.noCast = true; gl.userData.noBake = true; tg.add(gl); panes.push(gl); };
   frame((SL[0] + mid) / 2, sz + 0.02, mid - SL[0] + 0.03); frame((SL[0] + mid) / 2 + 0.07, sz - 0.02, mid - SL[0] + 0.03);
   tg.add(box(SL[1] - SL[0], 0.012, T, M.steel, mid, 0, sz)); tg.add(box(0.035, fh, T, tr, SL[0] + 0.0175, 0.012, sz)); tg.add(box(0.035, fh, T, tr, SL[1] - 0.0175, 0.012, sz));
   tg.add(box(DOOR[1] - DOOR[0], 0.012, T, M.acacia, (DOOR[0] + DOOR[1]) / 2, 0, ZE + T / 2));
@@ -92,7 +92,7 @@ export function buildArch(scene) {
   shade(tg); bake(tg);
 
   buildKitchen(arch); buildBath(arch);
-  return { arch, floor, balFloor };
+  return { arch, floor, balFloor, panes };
 }
 
 function buildKitchen(arch) {

@@ -1,6 +1,7 @@
 // The material library. One place, so the whole model shares a palette.
 import * as THREE from 'three';
 import * as T from './textures.js';
+import { gradeHook, gradeKey } from './grade.js';
 
 export const M = {};
 const std = o => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.8, metalness: 0 }, o));
@@ -19,8 +20,9 @@ function leafy(mat, glow = 0.6) {
 		reflectedLight.directDiffuse += directionalLights[ 0 ].color * back * sh * material.diffuseColor * vec3( 1.0, 1.05, 0.42 ) * ${glow.toFixed(2)} * RECIPROCAL_PI;
 	}
 	#endif`);
+    gradeHook(sh);
   };
-  mat.customProgramCacheKey = () => 'leafy' + glow;
+  mat.customProgramCacheKey = () => 'leafy' + glow + gradeKey();
   return mat;
 }
 

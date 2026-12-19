@@ -1,6 +1,6 @@
 // Jack's studio, live. Boot, the camera, the clock and weather, the intro and the frame loop.
 import * as THREE from 'three';
-import { createStage } from './stage.js';
+import { createStage, LAYER } from './stage.js';
 import { createLight } from './light.js';
 import { buildMaterials, M } from './materials.js';
 import { buildArch } from './arch.js';
@@ -22,8 +22,10 @@ function laNow() {
   return { h, m, f: h + m / 60, month: g('month'), day: g('day') };
 }
 
-const idle = () => new Promise(r => setTimeout(r, 0));
+// give the page a turn (input, scrolling, painting) before carrying on. A message is not slowed down the way timers are.
+const idle = () => new Promise(r => { try { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); } catch (e) { setTimeout(r, 0); } });
 async function boot() {
+  const TEST = window.__studioSeed; let ticks = 0; // test hook: makes runs repeatable
   const hero = document.getElementById('studio'), canvas = document.getElementById('studio-c');
   if (!hero || !canvas) return;
   const q = new URLSearchParams(location.search), still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -33,13 +35,16 @@ async function boot() {
   const P0 = performance.now(); let PL = P0; const lap = n => { const t = performance.now(); try { performance.measure('studio:' + n, { start: PL, end: t }); } catch (e) { /* older browsers */ } PL = t; };
   try { stage = createStage(canvas, hero); } catch (e) { console.warn('studio', e); hero.classList.add('nogl'); return; }
   const { scene, cam } = stage;
+  const light = createLight(stage); // first, so the sky's shaders build in the background while the room is put together
   lap('stage'); await idle(); PL = performance.now(); buildMaterials(); lap('materials'); await idle(); PL = performance.now();
   const now0 = laNow(), xmas = q.has('xmas') ? q.get('xmas') !== '0' : (now0.month === 12 || (now0.month === 1 && now0.day <= 6));
   const A = buildArch(scene);
   lap('arch'); await idle(); PL = performance.now(); const room = buildRoom(scene, { xmas }); lap('room'); await idle(); PL = performance.now();
   const outside = buildOutside(scene, { onPalms: ps => { if (!started) return; for (const p of ps) { p.userData.grow = 0; p.scale.setScalar(0.001); } } });
-  lap('outside'); await idle(); PL = performance.now(); const light = createLight(stage); lap('light');
+  lap('outside'); await idle(); PL = performance.now();
+  TEST && TEST(-3);
   const life = createLife({ scene, cam, room, hero, canvas, reduced: still.matches });
+  TEST && TEST(-1);
   const screens = createScreens(room); lap('life');
   // Lamps live at the top of the scene, not inside the furniture that drops in. A light that appears or disappears forces every
   // shader to be rebuilt, which made the load heavy at night; this way the set of lights never changes during the intro.
@@ -48,6 +53,14 @@ async function boot() {
     if (!l || !l.isLight) continue; let host = null; for (let p = l.parent; p; p = p.parent) { const it = room.items.find(i => i.g === p); if (it) { host = it.g; break; } }
     scene.updateMatrixWorld(true); scene.attach(l); l.userData.host = host; l.userData.base = 0; lampList.push(l);
   }
+
+  // which pass draws what (see stage.js): lights reach every pass, two-sided things get their own depth pass, see-through things stay out of it
+  const layerize = root => root.traverse(o => {
+    if (o.isLight) { o.layers.enableAll(); return; }
+    const m = o.material; if (!m || Array.isArray(m) || o.layers.mask !== 1 || !(o.isMesh || o.isLine || o.isPoints)) return;
+    if (m.transparent && !m.depthWrite) o.layers.set(LAYER.NODEPTH); else if (m.wireframe) o.layers.set(LAYER.WIRE); else if (m.side === THREE.DoubleSide && !m.transparent) o.layers.set(LAYER.DOUBLE);
+  });
+  layerize(scene); stage.adopt(scene);
 
   /* ---------- camera: a fixed three-quarter view that fits the model into its part of the hero ---------- */
   const FIT = [];
@@ -113,7 +126,7 @@ async function boot() {
   let forced = null, rain = null;
   const NIGHT = new THREE.Color('#1b2130'), DUSK = new THREE.Color('#f3dfcd'), PAP = new THREE.Color(PAPER), bg = new THREE.Color();
   function setRain(on, heavy) {
-    if (on && !rain) { const n = heavy ? 1300 : 650, pos = new Float32Array(n * 6); for (let i = 0; i < n; i++) { const x = (Math.random() - 0.5) * 26, y = Math.random() * 14 - 0.3, z = (Math.random() - 0.5) * 26 - 3; pos.set([x, y, z, x + 0.02, y - 0.35, z], i * 6); }
+    if (on && !rain) { TEST && TEST(-2); const n = heavy ? 1300 : 650, pos = new Float32Array(n * 6); for (let i = 0; i < n; i++) { const x = (Math.random() - 0.5) * 26, y = Math.random() * 14 - 0.3, z = (Math.random() - 0.5) * 26 - 3; pos.set([x, y, z, x + 0.02, y - 0.35, z], i * 6); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); rain = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#c9d6e2', transparent: true, opacity: 0.5 })); rain.frustumCulled = false; scene.add(rain); }
     if (!on && rain) { scene.remove(rain); rain.geometry.dispose(); rain = null; }
   }
@@ -136,7 +149,7 @@ async function boot() {
     bg.copy(PAP).lerp(DUSK, S.dusk * 0.5).lerp(NIGHT, smooth(0.42, 0.58, S.night));
     hero.style.setProperty('--sky', '#' + bg.getHexString()); hero.classList.toggle('night', S.night > 0.5);
     outside.U.uInk.value.set(S.night > 0.5 ? '#cfd6e4' : '#1C1B19'); outside.U.uLines.value = S.night > 0.5 ? 0.07 : 0.11; outside.U.uWaterDark.value = S.night * 0.55;
-    stage.finalMat.uniforms.uAOTint.value.set(S.night > 0.5 ? '#05070c' : '#33241f');
+    stage.U.uAOTint.value.set(S.night > 0.5 ? '#05070c' : '#33241f');
   });
   async function getWeather() {
     try {
@@ -201,26 +214,48 @@ async function boot() {
   });
 
   /* ---------- the loop: only while the hero is on screen ---------- */
-  let visible = true, seen = 1, lost = false, running = false, manual = false, started = false, last = 0, time = 0, slow = 0.016, frames = 0, liveT = 0, shown = false;
-  function update(dt, draw = true) {
-    time += dt;
+  let visible = true, seen = 1, lost = false, running = false, manual = !!window.__studioManual, started = false, ready = false, last = 0, time = 0, slow = 0.016, frames = 0, liveT = 0, shown = false;
+  // Shadows and contact shading only change when something moves, so they are not redrawn on every frame:
+  //   load-in (everything flying): both, every frame.
+  //   Apollo, the ball or Jack on the move: shadows every frame; contact shading 30 times a second (it is soft, and one frame late cannot be seen).
+  //   calm (typing, palms, the slow camera drift): each 30 times a second, taking turns so no frame carries both.
+  const pace = { hold: 1, sh: 0, ao: 0, aoMove: 0.028, o: { shadows: true, ao: true } };
+  function plan(dt) {
+    const o = pace.o, wet = !!rain; let big = !INTRO.done, moving = big || life.busy();
+    if (!moving) for (const p of outside.palms) { const g = p.userData.grow; if (g != null && g < 1) { moving = big = true; break; } }
+    if (moving) pace.hold = 0.3; else if (pace.hold > 0) pace.hold -= dt;
+    pace.sh += dt; pace.ao += dt;
+    if (pace.hold > 0) { o.shadows = true; o.ao = big || wet || pace.ao >= pace.aoMove; pace.sh = 0; if (o.ao) pace.ao = 0; return o; }
+    const dueA = wet || pace.ao >= 0.028, dueS = pace.sh >= 0.028; // rain streaks are part of the contact shading, so it follows them
+    o.ao = dueA && (wet || !dueS || pace.ao >= pace.sh); o.shadows = dueS && (wet || !o.ao);
+    if (o.ao) pace.ao = 0; if (o.shadows) pace.sh = 0;
+    return o;
+  }
+  function update(dt, draw = true, paced = false) {
+    time += dt; TEST && TEST(++ticks);
     introTick(dt); camTick(time);
     life.tick(dt, time); outside.tick(time); screens.tick(dt, time); rainTick(dt);
     note.tick(dt); lateGrow(dt);
     if (INTRO.done && dogOK && !life.dog.g.visible) dogEnter();
     if (!draw) return;
-    stage.render(dt);
+    stage.render(dt, paced ? plan(dt) : undefined);
     if (!shown) { shown = true; hero.classList.add('live'); }
   }
+  let per = 16.7, tick0 = 0, odd = false;
   function frame(now) {
     if (!running) return; requestAnimationFrame(frame);
+    // screens that refresh faster than about 100 times a second: while the room is calm, draw on every second refresh
+    const gap = now - tick0; tick0 = now; if (gap > 3 && gap < 50) per += (gap - per) * 0.08;
+    if (per < 10.5 && pace.hold <= 0 && (odd = !odd)) return;
     const raw = (now - last) / 1000; last = now; const dt = Math.min(0.05, Math.max(0.001, raw));
-    update(dt);
-    // if the device can't keep up, step the quality down once or twice
-    if (++frames > 6 && raw < 0.5) { slow = slow * 0.9 + raw * 0.1; if (frames > 26 && slow > 0.036) { slow = 0.016; frames = 0; if (stage.lower()) console.info('studio: lighter quality,', stage.tierName); } }
+    update(dt, true, true);
+    // If frames keep arriving slowly, the device may not be keeping up: step the quality down once or twice. But frames also arrive slowly
+    // when the browser itself holds them back (low power mode, a covered window), and stepping down then would cost quality for nothing.
+    // So before stepping down, time one whole frame directly, and only act if the frame itself is the slow part.
+    if (++frames > 6 && raw < 0.5) { slow = slow * 0.9 + raw * 0.1; if (frames > 26 && slow > 0.036) { slow = 0.016; frames = 0; const ms = Math.min(stage.cost(), stage.cost()); if (ms > 26 && stage.lower()) console.info('studio: lighter quality,', stage.tierName); else frames = -240; } }
     if ((liveT += dt) > 30) { liveT = 0; applyLive(); }
   }
-  function setRun() { const want = started && visible && !lost && !document.hidden && !manual; if (want && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); } else if (!want) running = false; }
+  function setRun() { const want = ready && visible && !lost && !document.hidden && !manual; if (want && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); } else if (!want) running = false; }
   if ('IntersectionObserver' in window) { seen = 0; new IntersectionObserver(es => { const e = es[es.length - 1]; visible = e.isIntersecting; seen = e.intersectionRatio; setRun(); }, { threshold: [0, 0.02, 0.3, 0.31, 0.6] }).observe(canvas); }
   document.addEventListener('visibilitychange', setRun);
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; setRun(); hero.classList.remove('live'); hero.classList.add('nogl'); });
@@ -228,24 +263,25 @@ async function boot() {
   let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { stage.resize(); fit(); if (!INTRO.done) outside.U.uIsle.value.copy(isle).multiplyScalar(0.3); }, 120); });
 
   // compile every shader off the main thread, draw one hidden frame, then start. Apollo joins when his model lands.
-  function start() {
+  async function start() {
     if (started) return; started = true;
     lap('compile'); stage.resize(); fit(); applyLive(); camTick(0);
     try {
+      await stage.warm(idle); lap('parts');
       stage.render(0);
       // if this device can't draw the full pipeline the frame comes out empty: check the middle of the room and fall back to the plain renderer
       if (stage.tier.post) { const gl = stage.R.getContext(), px = new Uint8Array(4), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight; let hit = 0; for (const [ox, oy] of [[0, 0], [0.12, 0.1], [-0.12, -0.1]]) { gl.readPixels(Math.round((view.cx + ox + 1) / 2 * W), Math.round((view.cy + oy + 1) / 2 * H), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (px[3] > 20) hit++; } if (!hit) { console.info('studio: plain renderer'); stage.setTier('low'); stage.render(0); } }
     } catch (e) { console.warn('studio', e); }
-    lap('warm'); introSetup(); camTick(0); setRun(); try { performance.measure('studio:total', { start: P0, end: performance.now() }); } catch (e) { /* fine */ }
+    lap('warm'); introSetup(); camTick(0); ready = true; setRun(); try { performance.measure('studio:total', { start: P0, end: performance.now() }); } catch (e) { /* fine */ }
   }
   let dogOK = false;
   fit(); applyLive(); lap('setup');
   stage.compile().then(start, start);
-  life.ready.then(() => stage.compile(life.dog.g)).then(() => { dogOK = true; }, () => { dogOK = true; });
+  life.ready.then(() => { TEST && TEST(-4); layerize(life.dog.g); stage.adopt(life.dog.g); return stage.compile(life.dog.g); }).then(() => { dogOK = true; }, () => { dogOK = true; });
   getWeather(); setInterval(getWeather, 15 * 60 * 1000);
   window.__studio = {
     stage, light, view, base, room, life, outside, screens, M, THREE, scene, cam, INTRO, fit, dbg,
-    setTime(h) { forced = h; applyLive(); }, manual() { manual = true; running = false; start(); }, step(dt = 1 / 60, n = 1) { start(); for (let i = 0; i < n; i++) update(dt); }, sim(dt = 1 / 30, n = 1) { for (let i = 0; i < n; i++) update(dt, false); }, skipIntro() { if (!INTRO.done) { INTRO.t = 20; INTRO.dog = true; life.dog.g.visible = true; life.hold(false); introTick(0); } },
+    setTime(h) { forced = h; applyLive(); }, ok: () => dogOK && ready, manual() { manual = true; running = false; }, step(dt = 1 / 60, n = 1, paced = false) { for (let i = 0; i < n; i++) update(dt, true, paced); }, pace, sim(dt = 1 / 30, n = 1) { for (let i = 0; i < n; i++) update(dt, false); }, skipIntro() { if (!INTRO.done) { INTRO.t = 20; INTRO.dog = true; life.dog.g.visible = true; life.hold(false); introTick(0); } },
   };
 }
 const go = () => boot().catch(e => { console.warn('studio', e); const h = document.getElementById('studio'); if (h && !h.classList.contains('live')) h.classList.add('nogl'); });

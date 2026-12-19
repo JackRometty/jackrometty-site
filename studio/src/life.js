@@ -5,6 +5,7 @@ import { buildJack } from './jack.js';
 import { mergeVertices, deinterleaveGeometry } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { M } from './materials.js';
 import { lerp, smooth } from './rng.js';
+import { LAYER } from './stage.js';
 import { X0, X1, Z0, Z1, HX, ZE, BAL, SL, T, PI, ASSET, RED } from './config.js';
 
 const V3 = THREE.Vector3, rnd = Math.random, pick = a => a[rnd() * a.length | 0];
@@ -59,8 +60,8 @@ export function createLife({ scene, cam, room, hero, canvas, reduced }) {
   function say(t, d = 2.2) { if (!bub) return; bub.textContent = t; bub.hidden = false; bubT = d; bub.classList.remove('pop'); void bub.offsetWidth; bub.classList.add('pop'); }
   const heartShape = new THREE.Shape(); heartShape.moveTo(0, -0.6); heartShape.bezierCurveTo(-1.3, 0.3, -0.6, 1.3, 0, 0.55); heartShape.bezierCurveTo(0.6, 1.3, 1.3, 0.3, 0, -0.6);
   const heartG = new THREE.ShapeGeometry(heartShape), heartM = new THREE.MeshBasicMaterial({ color: '#e2524a', side: THREE.DoubleSide, toneMapped: false }), parts = [];
-  function hearts(x, y, z) { for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(heartG, heartM); m.position.set(x + (rnd() - 0.5) * 0.3, y + 0.55 + rnd() * 0.2, z + (rnd() - 0.5) * 0.3); m.scale.setScalar(0.05); FX.add(m); parts.push({ m, vx: (rnd() - 0.5) * 0.2, vy: 0.42 + rnd() * 0.25, vz: (rnd() - 0.5) * 0.2, life: 1.8 + i * 0.12, t: i * 0.12 }); } }
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.13, 40), new THREE.MeshBasicMaterial({ color: RED, transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); ring.rotation.x = -PI / 2; ring.visible = false; FX.add(ring); let ringT = 0;
+  function hearts(x, y, z) { for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(heartG, heartM); m.position.set(x + (rnd() - 0.5) * 0.3, y + 0.55 + rnd() * 0.2, z + (rnd() - 0.5) * 0.3); m.scale.setScalar(0.05); m.layers.set(LAYER.DOUBLE); FX.add(m); parts.push({ m, vx: (rnd() - 0.5) * 0.2, vy: 0.42 + rnd() * 0.25, vz: (rnd() - 0.5) * 0.2, life: 1.8 + i * 0.12, t: i * 0.12 }); } }
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.13, 40), new THREE.MeshBasicMaterial({ color: RED, transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); ring.rotation.x = -PI / 2; ring.visible = false; ring.layers.set(LAYER.NODEPTH); FX.add(ring); let ringT = 0;
   function ping(x, y, z) { ring.position.set(x, y + 0.014, z); ringT = 0.7; ring.visible = true; }
   const TQ = [], later = (t, f) => TQ.push({ t, f });
 
@@ -132,7 +133,7 @@ export function createLife({ scene, cam, room, hero, canvas, reduced }) {
     B.moving = moving;
     rigDog(dt, t);
   }
-  function dogPlay(n, f = 0.3) { const r = dog.rig; if (r.cur === n) return; const a = r.A[n]; if (!a) return; a.reset().fadeIn(f).play(); if (r.cur) r.A[r.cur].fadeOut(f); r.cur = n; }
+  function dogPlay(n, f = 0.3) { const r = dog.rig; if (r.cur === n) return; const a = r.A[n]; if (!a) return; a.reset().fadeIn(f).play(); if (r.cur) r.A[r.cur].fadeOut(f); r.cur = n; r.fade = f; }
   const keep = b => { b.userData.p0 = b.position.clone(); b.userData.q0 = b.quaternion.clone(); return b; };
   const reset = bs => { for (const b of bs) { b.position.copy(b.userData.p0); b.quaternion.copy(b.userData.q0); } };
   function rigDog(dt, t) {
@@ -141,8 +142,8 @@ export function createLife({ scene, cam, room, hero, canvas, reduced }) {
     const lying = B.mode === 'rest' && B.lie && r.sp < 0.15;
     const n = r.sp > 1.3 ? 'Gallop' : r.sp > 0.12 ? 'Walk' : B.mode === 'eat' ? 'Eating' : lying ? (B.t > 4 ? 'Idle_2_HeadLow' : 'Idle') : petT > 0 ? 'Idle_2' : 'Idle';
     dogPlay(n); r.A.Walk.timeScale = Math.min(1.6, Math.max(0.7, r.sp / 0.8)); r.A.Gallop.timeScale = Math.min(1.25, Math.max(0.8, r.sp / 2.1));
-    reset(r.all); r.mx.update(dt);
-    r.lie += ((lying ? 1 : 0) - r.lie) * Math.min(1, dt * 4); const l = r.lie;
+    reset(r.all); r.mx.update(dt); if (r.fade > 0) r.fade -= dt;
+    r.lying = lying ? 1 : 0; r.lie += (r.lying - r.lie) * Math.min(1, dt * 4); const l = r.lie;
     if (l > 0.001) { r.body.position.y -= 0.85 * l; for (const b of r.fore) b.rotation.x += 1.2 * l; for (const b of r.foreU) b.rotation.x -= 0.6 * l; for (const b of r.hind) b.rotation.x -= 1.5 * l; for (const b of r.hindU) b.rotation.x += 1.5 * l; }
     // a happy tail
     const wag = petT > 0 || B.goal === 'ball' || B.goal === 'bring' ? 1 : lying ? 0.06 : 0.3;
@@ -155,7 +156,7 @@ export function createLife({ scene, cam, room, hero, canvas, reduced }) {
     dog.g.add(m);
     const mx = new THREE.AnimationMixer(m), A = {}; for (const c of gl.animations) A[c.name] = mx.clipAction(c);
     const Bn = n => keep(m.getObjectByName(n));
-    const r = { m, mx, A, cur: null, lie: 1, sp: 0, lx: dog.x, lz: dog.z, body: Bn('Body'), fore: ['BackShoulderL', 'BackShoulderR'].map(Bn), foreU: ['BackUpperLegL', 'BackUpperLegR'].map(Bn), hind: ['FrontShoulderL', 'FrontShoulderR'].map(Bn), hindU: ['FrontUpperLegL', 'FrontUpperLegR'].map(Bn), head: m.getObjectByName('Head'), tail: ['Tail1', 'Tail2', 'Tail3'].map(n => m.getObjectByName(n)).filter(Boolean).map(keep) };
+    const r = { m, mx, A, cur: null, lie: 1, lying: 1, fade: 0, sp: 0, lx: dog.x, lz: dog.z, body: Bn('Body'), fore: ['BackShoulderL', 'BackShoulderR'].map(Bn), foreU: ['BackUpperLegL', 'BackUpperLegR'].map(Bn), hind: ['FrontShoulderL', 'FrontShoulderR'].map(Bn), hindU: ['FrontUpperLegL', 'FrontUpperLegR'].map(Bn), head: m.getObjectByName('Head'), tail: ['Tail1', 'Tail2', 'Tail3'].map(n => m.getObjectByName(n)).filter(Boolean).map(keep) };
     r.all = [r.body, ...r.fore, ...r.foreU, ...r.hind, ...r.hindU, ...r.tail];
     dog.rig = r; dogPlay('Idle', 0);
   }
@@ -213,7 +214,7 @@ export function createLife({ scene, cam, room, hero, canvas, reduced }) {
   }
 
   /* ---------- taps ---------- */
-  const ray = new THREE.Raycaster();
+  const ray = new THREE.Raycaster(); ray.layers.enable(LAYER.DOUBLE);
   // what: 'dog' | 'jack' | 'floor' (with a point)
   function tap(ndc, floors) {
     ray.setFromCamera(ndc, cam);
@@ -240,5 +241,13 @@ export function createLife({ scene, cam, room, hero, canvas, reduced }) {
       else { scr.set(dog.x, dog.y + 0.78, dog.z).project(cam); const w = canvas.clientWidth, h = canvas.clientHeight; bub.style.left = (canvas.offsetLeft + (scr.x * 0.5 + 0.5) * w).toFixed(1) + 'px'; bub.style.top = (canvas.offsetTop + (-scr.y * 0.5 + 0.5) * h).toFixed(1) + 'px'; }
     }
   }
-  return { dog, jack, ball, B, JT, tick, tap, toss, say, hearts, blockedAt, astar, ready, later, hold(v) { B.hold = v; }, goTo, visitDad() { goTo(S.pet.x, S.pet.z, 'pet', true, 'chair'); } };
+  // True while something is moving enough that its shadow has to follow it frame by frame: Apollo walking, turning, lying down or
+  // changing pose, the ball in play, hearts, Jack leaning back or petting. Typing, breathing and a slow tail do not count.
+  function busy() {
+    const r = dog.rig;
+    return B.mode === 'walk' || B.mode === 'zoom' || B.mode === 'eat' || dog.hop > 0 || petT > 0 || think > 2.6 || (think > 0 && think < 0.6) || parts.length > 0
+      || ball.st === 'fly' || ball.st === 'bounce' || ball.st === 'carry' || Math.abs(wrap(dog.tr - dog.r)) > 0.01
+      || (!!r && (r.sp > 0.02 || r.fade > 0 || Math.abs(r.lying - r.lie) > 0.01)) || Math.abs(dog.g.position.y - dog.y) > 1e-4;
+  }
+  return { dog, jack, ball, B, JT, tick, busy, tap, toss, say, hearts, blockedAt, astar, ready, later, hold(v) { B.hold = v; }, goTo, visitDad() { goTo(S.pet.x, S.pet.z, 'pet', true, 'chair'); } };
 }

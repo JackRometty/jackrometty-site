@@ -16,7 +16,7 @@ const KF = [
   [25, '#ffdfba', 4.4, '#a6bbd8', '#f6efe4', '#c2b098', 0.54, 0.0, 1.0],
   [46, '#fff0dc', 4.5, '#adc2dc', '#f3f0ea', '#cabaa2', 0.52, 0.0, 1.0],
 ];
-const cA = new THREE.Color(), cB = new THREE.Color();
+const cA = new THREE.Color(), cB = new THREE.Color(), cG = new THREE.Color();
 const mixCol = (out, a, b, f) => out.copy(cA.set(a)).lerp(cB.set(b), f);
 
 const SKY_VS = 'varying vec3 vDir; void main(){ vDir = normalize( position ); gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }';
@@ -40,24 +40,46 @@ export function createLight(stage) {
   Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, near: NEAR, far: FAR });
   sun.shadow.bias = -0.00035; sun.shadow.normalBias = 0.022;
   const CENTER = new THREE.Vector3(0.3, 0, -1.2);
-  sun.target.position.copy(CENTER); scene.add(sun, sun.target);
+  sun.target.position.copy(CENTER); scene.add(sun, sun.target); sun.layers.enableAll(); stage.setSun(sun);
   let sunAngle = 0.95 * DEG; // apparent size of the sun: bigger means softer shadows
   function shadowSetup() {
     const t = stage.tier; sun.shadow.mapSize.set(t.shadow, t.shadow);
-    if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+    if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } stage.dirty.shadow = true;
     sun.shadow.radius = t.pcss ? (FAR - NEAR) * 2 * Math.tan(sunAngle) / (2 * SH) : 1;
   }
   shadowSetup();
 
-  const hemi = new THREE.HemisphereLight('#cfe0f5', '#b49a78', 0.5); scene.add(hemi);
+  const hemi = new THREE.HemisphereLight('#cfe0f5', '#b49a78', 0.5); hemi.layers.enableAll(); scene.add(hemi);
 
   // the sky only exists as light and reflections
   const skyScene = new THREE.Scene();
   const skyU = { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, gnd: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color() }, sunAmt: { value: 1 } };
   skyScene.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: skyU, vertexShader: SKY_VS, fragmentShader: SKY_FS })));
   const pmrem = new THREE.PMREMGenerator(R);
+  // The sky is baked into one texture that is redrawn in place. A new texture each time would make every material re-check its
+  // shader on the next frame (a hitch every time the clock moved), so the generator is handed the same target again.
   let envRT = null;
-  function bakeSky() { const rt = pmrem.fromScene(skyScene, 0.03, 0.1, 100); scene.environment = rt.texture; if (envRT) envRT.dispose(); envRT = rt; }
+  const alloc = pmrem._allocateTargets && pmrem._allocateTargets.bind(pmrem);
+  if (alloc) pmrem._allocateTargets = () => envRT || (envRT = alloc());
+  // Start building the sky's three small shaders in the background straight away, so the first bake does not stop to wait for them.
+  // The plain box is the stand-in for one the generator makes and throws away on every bake; keeping ours keeps its shader alive.
+  const warm = [];
+  try {
+    if (alloc && pmrem._setSize && pmrem._compileMaterial) { pmrem._setSize(256); envRT = alloc(); pmrem._compileMaterial(pmrem._blurMaterial); }
+    const flat = new THREE.OrthographicCamera(), box = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false }));
+    R.compile(skyScene, flat); R.compile(box, flat); warm.push(box);
+  } catch (e) { /* the first bake builds them itself */ }
+  const baked = { top: new THREE.Color(-1, 0, 0), hor: new THREE.Color(), gnd: new THREE.Color(), col: new THREE.Color(), dir: new THREE.Vector3(), amt: -1 };
+  const near = (a, b) => Math.abs(a.r - b.r) < 0.003 && Math.abs(a.g - b.g) < 0.003 && Math.abs(a.b - b.b) < 0.003;
+  function bakeSky() {
+    // skip the bake while the sky has not visibly changed since the last one (the clock ticks every 30 s; the sky moves far slower)
+    const u = skyU;
+    if (envRT && near(baked.top, u.top.value) && near(baked.hor, u.hor.value) && near(baked.gnd, u.gnd.value) && near(baked.col, u.sunCol.value) && Math.abs(baked.amt - u.sunAmt.value) < 0.004 && baked.dir.dot(u.sunDir.value) > 0.99997) return;
+    baked.top.copy(u.top.value); baked.hor.copy(u.hor.value); baked.gnd.copy(u.gnd.value); baked.col.copy(u.sunCol.value); baked.dir.copy(u.sunDir.value); baked.amt = u.sunAmt.value;
+    const rt = pmrem.fromScene(skyScene, 0.03, 0.1, 100);
+    if (rt !== envRT) { if (envRT) envRT.dispose(); envRT = rt; }
+    scene.environment = rt.texture;
+  }
 
   const S = { p: 30, az: 1.6, lamps: 0, key: new THREE.Color(), dir: new THREE.Vector3(), night: 0, dusk: 0, gray: 0, top: new THREE.Color(), hor: new THREE.Color() };
   const listeners = [];
@@ -84,9 +106,9 @@ export function createLight(stage) {
     S.dir.set(Math.sin(th) * Math.cos(el), Math.sin(el), Math.cos(th) * Math.cos(el)).normalize();
     sun.color.copy(S.key); sun.intensity = inten;
     sun.position.copy(CENTER).addScaledVector(S.dir, DIST); sun.target.position.copy(CENTER); sun.target.updateMatrixWorld();
-    sun.visible = inten > 0.02; sun.castShadow = sun.visible;
+    sun.visible = inten > 0.02; sun.castShadow = sun.visible; stage.dirty.shadow = true;
     mixCol(S.top, a[3], b[3], f); mixCol(S.hor, a[4], b[4], f);
-    const gnd = mixCol(new THREE.Color(), a[5], b[5], f);
+    const gnd = mixCol(cG, a[5], b[5], f);
     if (gray > 0) { const g = cA.set(fog ? '#c5c8cc' : '#aeb4bb'); S.top.lerp(g, gray * 0.7); S.hor.lerp(cB.set('#d5d7d8'), gray * 0.7); }
     skyU.top.value.copy(S.top); skyU.hor.value.copy(S.hor); skyU.gnd.value.copy(gnd);
     skyU.sunDir.value.copy(S.dir); skyU.sunCol.value.copy(S.key); skyU.sunAmt.value = clamp(inten / 3.5, 0, 1.2) * (1 - gray * 0.8);

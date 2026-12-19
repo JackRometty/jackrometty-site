@@ -1,16 +1,24 @@
-// Renderer and the picture pipeline: the scene renders to an HDR target, gets ambient occlusion,
-// then one final pass does exposure, tone mapping and color. The canvas is transparent, so the page is the backdrop.
+// Renderer and the picture pipeline. The canvas is transparent, so the page is the backdrop.
+// Full pipeline: a depth-only pass feeds the contact shading (ambient occlusion), the scene renders to an HDR target,
+// then one last pass does exposure, the film curve and color. Light pipeline: the scene draws straight to the screen.
+// Work that would not change the picture is skipped: the shadow map and the contact shading are only redrawn when asked.
 import * as THREE from 'three';
 import { N8AOPass } from 'n8ao';
 import { patchPCSS } from './pcss.js';
 import { setAniso } from './textures.js';
+import { GU, WHITE, FILM, TO_SRGB, patchGrade, patchLights, setDirect } from './grade.js';
+
+// Layers say which pass draws an object. MAIN: everything solid. NODEPTH: drawn, but left out of the depth pass (see-through things).
+// PRE: only in the depth pass (the ground's stand-in). DOUBLE: solid and two-sided (leaves).
+export const LAYER = { MAIN: 0, NODEPTH: 1, PRE: 2, DOUBLE: 4, WIRE: 5 };
+const MASK = { main: 1 | 2 | 16 | 32, front: 1 | 4, double: 16, wire: 32 };
 
 const TIERS = {
-  high: { post: true, ao: true, aoQ: 'Medium', half: true, shadow: 4096, pcss: true, dpr: 2, msaa: 4 },
-  mid: { post: true, ao: true, aoQ: 'Performance', half: true, shadow: 2048, pcss: true, dpr: 1.5, msaa: 4 },
-  phone: { post: true, ao: true, aoQ: 'Performance', half: true, shadow: 2048, pcss: true, dpr: 2, msaa: 4 },
-  low: { post: false, ao: false, shadow: 2048, pcss: false, dpr: 2, msaa: 0 },
-  min: { post: false, ao: false, shadow: 1024, pcss: false, dpr: 1.25, msaa: 0 },
+  high: { post: true, aoQ: 'Medium', half: true, shadow: 4096, pcss: true, dpr: 2, msaa: 4 },
+  mid: { post: true, aoQ: 'Performance', half: true, shadow: 2048, pcss: true, dpr: 1.5, msaa: 4 },
+  phone: { post: true, aoQ: 'Performance', half: true, shadow: 2048, pcss: true, dpr: 2, msaa: 4 },
+  low: { post: false, shadow: 2048, pcss: false, dpr: 2, msaa: 0 },
+  min: { post: false, shadow: 1024, pcss: false, dpr: 1.25, msaa: 0 },
 };
 const NEXT = { high: 'mid', mid: 'low', phone: 'low', low: 'min' };
 
@@ -19,84 +27,97 @@ precision highp float;
 uniform sampler2D tBeauty; uniform sampler2D tAO;
 uniform float uAO; uniform vec3 uAOTint; uniform float uExposure; uniform float uSat; uniform float uContrast; uniform vec3 uLift;
 varying vec2 vUv;
-vec3 fit( vec3 v ) { vec3 a = v * ( v + 0.0245786 ) - 0.000090537; vec3 b = v * ( 0.983729 * v + 0.4329510 ) + 0.238081; return a / b; }
-vec3 aces( vec3 c ) {
-	const mat3 A = mat3( vec3( 0.59719, 0.07600, 0.02840 ), vec3( 0.35458, 0.90834, 0.13383 ), vec3( 0.04823, 0.01566, 0.83777 ) );
-	const mat3 B = mat3( vec3( 1.60475, -0.10208, -0.00327 ), vec3( -0.53108, 1.10813, -0.07276 ), vec3( -0.07367, -0.00605, 1.07602 ) );
-	return clamp( B * fit( A * ( c * uExposure / 0.6 ) ), 0.0, 1.0 );
-}
-vec3 toSRGB( vec3 c ) { return mix( c * 12.92, 1.055 * pow( c, vec3( 0.41666 ) ) - 0.055, step( 0.0031308, c ) ); }
-float ign( vec2 p ) { return fract( 52.9829189 * fract( dot( p, vec2( 0.06711056, 0.00583715 ) ) ) ); }
+${FILM}${TO_SRGB}
 void main() {
 	vec4 b = texture2D( tBeauty, vUv );
 	float a = b.a;
 	vec3 c = a > 0.0005 ? b.rgb / a : vec3( 0.0 );
 	float ao = mix( 1.0, texture2D( tAO, vUv ).r, uAO );
-	vec3 occ = mix( uAOTint, vec3( 1.0 ), ao );
-	c *= occ;
+	c *= mix( uAOTint, vec3( 1.0 ), ao );
 	a = 1.0 - ( 1.0 - a ) * mix( 1.0, ao, 0.85 );
-	c = aces( c );
-	float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
-	c = mix( vec3( l ), c, uSat );
-	c = ( c - 0.5 ) * uContrast + 0.5 + uLift;
-	c = toSRGB( clamp( c, 0.0, 1.0 ) );
-	c += ( ign( gl_FragCoord.xy ) - 0.5 ) / 255.0;
+	c = stSRGB( stGrade( c ) );
+	c += ( stIgn( gl_FragCoord.xy ) - 0.5 ) / 255.0;
 	gl_FragColor = vec4( clamp( c, 0.0, 1.0 ) * a, a );
 }`;
 
 export function createStage(canvas, hero) {
-  patchPCSS();
-  const R = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance', stencil: false });
+  patchPCSS(); patchGrade(); patchLights();
+  const q = new URLSearchParams(location.search);
+  const coarse = matchMedia('(pointer:coarse)').matches, small = Math.min(screen.width, screen.height) < 700;
+  let tierName = q.get('q') || ((coarse || small) ? 'phone' : 'high');
+  if (!TIERS[tierName]) tierName = 'high';
+  // On the full pipeline the screen only ever receives one finished full-screen picture, so its buffer needs no antialiasing or
+  // depth of its own: that saves the browser a resolve every frame. The light pipeline draws the scene straight in and needs both.
+  const canvasAA = q.has('caa') ? q.get('caa') !== '0' : !TIERS[tierName].post;
+  const R = new THREE.WebGLRenderer({ canvas, antialias: canvasAA, depth: canvasAA, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance', stencil: false });
   R.setClearColor(0x000000, 0);
-  R.outputColorSpace = THREE.SRGBColorSpace;
-  R.toneMapping = THREE.ACESFilmicToneMapping; // only applies when drawing straight to the screen (the light tiers)
-  R.toneMappingExposure = 1;
+  R.outputColorSpace = THREE.LinearSRGBColorSpace; // screen encoding and the film curve are ours: the last pass, or grade.js on the light pipeline
+  R.toneMapping = THREE.NoToneMapping;
   R.shadowMap.enabled = true;
-  R.shadowMap.autoUpdate = true;
+  R.shadowMap.autoUpdate = false;      // render() below decides when the shadow map is redrawn
   setAniso(R.capabilities.getMaxAnisotropy());
   const gl = R.getContext();
   const floatOK = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
-
-  const scene = new THREE.Scene();
-  const cam = new THREE.PerspectiveCamera(22, 1, 1, 200);
-
-  const coarse = matchMedia('(pointer:coarse)').matches, small = Math.min(screen.width, screen.height) < 700;
-  let tierName = (new URLSearchParams(location.search).get('q')) || (!floatOK ? 'low' : (coarse || small) ? 'phone' : 'high');
-  if (!TIERS[tierName]) tierName = 'high';
   if (!floatOK && TIERS[tierName].post) tierName = 'low';
   let tier = TIERS[tierName];
 
-  let beauty = null, aoRT = null, n8 = null;
+  const scene = new THREE.Scene();
+  scene.matrixWorldAutoUpdate = false; // one update per frame in render(), not one per pass
+  const cam = new THREE.PerspectiveCamera(22, 1, 1, 200);
+  cam.layers.mask = MASK.main;
+
+  let beauty = null, pre = null, aoRT = null, n8 = null;
   const fsGeo = new THREE.BufferGeometry();
   fsGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
   fsGeo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 2]), 2));
   const finalMat = new THREE.ShaderMaterial({
-    uniforms: { tBeauty: { value: null }, tAO: { value: null }, uAO: { value: 1 }, uAOTint: { value: new THREE.Color(0.2, 0.17, 0.2) }, uExposure: { value: 1 }, uSat: { value: 1.14 }, uContrast: { value: 1.06 }, uLift: { value: new THREE.Vector3(0, 0, 0) } },
+    uniforms: { tBeauty: { value: null }, tAO: GU.tAO, uAO: GU.uAO, uAOTint: GU.uAOTint, uExposure: GU.uExposure, uSat: GU.uSat, uContrast: GU.uContrast, uLift: GU.uLift },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
     fragmentShader: FINAL_FS, depthTest: false, depthWrite: false, blending: THREE.NoBlending, toneMapped: false,
   });
   const fsMesh = new THREE.Mesh(fsGeo, finalMat); fsMesh.frustumCulled = false;
+  // light pipeline on a screen buffer without antialiasing (a device that started on the full pipeline and stepped down):
+  // the scene is drawn into our own antialiased buffer and copied across
+  const copyMat = new THREE.ShaderMaterial({ uniforms: { t: { value: null } }, vertexShader: finalMat.vertexShader, fragmentShader: 'uniform sampler2D t; varying vec2 vUv; void main(){ gl_FragColor = texture2D( t, vUv ); }', depthTest: false, depthWrite: false, blending: THREE.NoBlending, toneMapped: false });
+  const copyMesh = new THREE.Mesh(fsGeo, copyMat); copyMesh.frustumCulled = false;
+  let ldr = null;
   const fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  // the depth-only pass: one-sided things, then two-sided things (leaves)
+  const depthFront = new THREE.MeshDepthMaterial({ colorWrite: false }), depthDouble = new THREE.MeshDepthMaterial({ colorWrite: false, side: THREE.DoubleSide }), depthWire = new THREE.MeshDepthMaterial({ colorWrite: false, wireframe: true });
+  // The shadow map is drawn with these (three.js would otherwise use private ones of its own, identical in output), so that their
+  // shaders can be built in the background with all the others instead of holding up the first frame.
+  const shadowMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), shadowSkin = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  // the depth picture is taken a fraction of a pixel off-centre, where the old multisampled depth buffer used to be read, so the contact shading lands exactly where it did
+  const jit = (q.get('jit') || '-0.125,-0.375').split(',').map(Number);
 
-  const size = { w: 1, h: 1, dpr: 1 };
+  const size = { w: 1, h: 1, dpr: 1, pw: 1, ph: 1 };
+  const dirty = { ao: true, shadow: true };
   function build() {
-    if (beauty) { beauty.dispose(); beauty = null; } if (aoRT) { aoRT.dispose(); aoRT = null; }
+    for (const t of [beauty, pre, aoRT, ldr]) if (t) { t.dispose(); if (t.depthTexture) t.depthTexture.dispose(); }
+    beauty = pre = aoRT = ldr = null;
     if (n8) { try { n8.dispose && n8.dispose(); } catch (e) { /* older builds */ } n8 = null; }
+    setDirect(!tier.post);
     R.shadowMap.type = tier.pcss ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
-    canvas.style.filter = tier.post ? '' : 'saturate(1.14) contrast(1.06)'; // the light tiers skip the grading pass, so match its look in CSS
     if (tier.post) {
       beauty = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, samples: tier.msaa, colorSpace: THREE.LinearSRGBColorSpace });
-      beauty.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); beauty.depthTexture.format = THREE.DepthFormat;
+      // the depth picture for contact shading is its own small pass, so the HDR target's multisampled depth never has to be resolved
+      pre = new THREE.WebGLRenderTarget(4, 4, { type: THREE.UnsignedByteType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+      pre.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); pre.depthTexture.format = THREE.DepthFormat;
       aoRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat });
-      if (tier.ao) {
-        n8 = new N8AOPass(scene, cam, 4, 4);
-        n8.beautyRenderTarget.dispose(); n8.beautyRenderTarget = beauty;
-        const c = n8.configuration;
-        n8.autoDetectTransparency = false; c.autoRenderBeauty = false; c.gammaCorrection = false; c.renderMode = 1; c.transparencyAware = false;
-        c.aoRadius = 0.6; c.distanceFalloff = 1.0; c.intensity = 3.4; c.halfRes = tier.half; c.color = new THREE.Color(0, 0, 0);
-        n8.setQualityMode(tier.aoQ);
-      }
+      n8 = new N8AOPass(scene, cam, 4, 4);
+      n8.beautyRenderTarget.dispose(); n8.beautyRenderTarget = pre;
+      const c = n8.configuration;
+      n8.autoDetectTransparency = false; c.autoRenderBeauty = false; c.gammaCorrection = false; c.renderMode = 1; c.transparencyAware = false;
+      c.aoRadius = 0.6; c.distanceFalloff = 1.0; c.intensity = 3.4; c.halfRes = tier.half; c.color = new THREE.Color(0, 0, 0);
+      n8.setQualityMode(tier.aoQ);
+      // the pass settles this during its first frame and rebuilds a shader for it; settle it now, so that shader is built ahead with the rest
+      const mips = Boolean(c.depthMips) && R.extensions.has('EXT_color_buffer_float');
+      if (mips && n8.depthMipsSupported !== true && n8.configureAOPass) { n8.depthMipsSupported = true; n8.configureAOPass(c.depthBufferType, cam.isOrthographicCamera); }
+      // these shaders do not depend on what is in the scene, so start building them in the background right now
+      try { for (const m of passMeshes()) R.compile(m, fsCam); } catch (e) { /* compile() below does it */ }
     }
+    else if (!canvasAA) ldr = new THREE.WebGLRenderTarget(4, 4, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, samples: 4, colorSpace: THREE.LinearSRGBColorSpace });
+    GU.tAO.value = WHITE; dirty.ao = dirty.shadow = true;
     resize();
   }
   function resize() {
@@ -104,39 +125,137 @@ export function createStage(canvas, hero) {
     size.w = w; size.h = h; size.dpr = dpr;
     R.setPixelRatio(dpr); R.setSize(w, h, false);
     cam.aspect = w / h; cam.updateProjectionMatrix();
-    const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
-    if (beauty) { if (n8) n8.setSize(pw, ph); else beauty.setSize(pw, ph); aoRT.setSize(pw, ph); }
+    const pw = size.pw = Math.round(w * dpr), ph = size.ph = Math.round(h * dpr);
+    if (beauty) { beauty.setSize(pw, ph); n8.setSize(pw, ph); aoRT.setSize(pw, ph); }
+    if (ldr) ldr.setSize(pw, ph);
+    dirty.ao = true;
   }
-  function render(dt) {
-    if (!tier.post) { R.setRenderTarget(null); R.render(scene, cam); return; }
+  function depthPass() {
+    const oc = R.autoClear, e = cam.projectionMatrix.elements, e8 = e[8], e9 = e[9];
+    e[8] += 2 * jit[0] / size.pw; e[9] += 2 * jit[1] / size.ph;
+    R.setRenderTarget(pre); R.clear(); R.autoClear = false;
+    scene.overrideMaterial = depthFront; cam.layers.mask = MASK.front; R.render(scene, cam);
+    scene.overrideMaterial = depthDouble; cam.layers.mask = MASK.double; R.render(scene, cam);
+    scene.overrideMaterial = depthWire; cam.layers.mask = MASK.wire; R.render(scene, cam);
+    scene.overrideMaterial = null; cam.layers.mask = MASK.main; R.autoClear = oc; e[8] = e8; e[9] = e9;
+  }
+
+  /* ---------- skinned models: pose once per frame, however many passes draw them ---------- */
+  let frameId = 0;
+  const skeletons = new Set();
+  function adopt(root) {
+    root.traverse(o => {
+      if (o.isMesh && o.castShadow && !o.customDepthMaterial) o.customDepthMaterial = o.isSkinnedMesh ? shadowSkin : shadowMat;
+      if (o.isSkinnedMesh && o.skeleton && !skeletons.has(o.skeleton)) { const sk = o.skeleton, up = sk.update.bind(sk); let at = -1; sk.update = () => { if (at === frameId) return; at = frameId; up(); }; skeletons.add(sk); }
+    });
+  }
+
+  // o.shadows / o.ao: false lets a frame reuse the last shadow map / contact shading (when nothing has moved enough to tell)
+  let sunLight = null;
+  const stats = { shadow: 0, ao: 0, frames: 0 };
+  function render(dt, o) {
+    frameId++; stats.frames++;
+    scene.updateMatrixWorld();
+    cam.layers.mask = MASK.main;
+    const s = sunLight, wantShadow = !!(s && s.visible && s.castShadow && (dirty.shadow || !o || o.shadows !== false));
+    R.shadowMap.needsUpdate = false;
+    if (tier.post) {
+      if (GU.uAO.value > 0.01) {
+        if (dirty.ao || !o || o.ao !== false) { depthPass(); n8.render(R, aoRT, null, dt, false); dirty.ao = false; stats.ao++; }
+        GU.tAO.value = aoRT.texture;
+      } else { GU.tAO.value = WHITE; dirty.ao = true; }
+    }
+    // three.js redraws the shadow map inside the next scene render when this flag is up
+    if (wantShadow) { R.shadowMap.needsUpdate = true; dirty.shadow = false; stats.shadow++; }
+    if (!tier.post) {
+      if (!ldr) { R.setRenderTarget(null); R.render(scene, cam); return; }
+      R.setRenderTarget(ldr); R.clear(); R.render(scene, cam);
+      copyMat.uniforms.t.value = ldr.texture; R.setRenderTarget(null); R.clear(); R.render(copyMesh, fsCam); return;
+    }
     R.setRenderTarget(beauty); R.clear(); R.render(scene, cam);
     finalMat.uniforms.tBeauty.value = beauty.texture;
-    if (n8 && finalMat.uniforms.uAO.value > 0.01) { n8.render(R, aoRT, null, dt, false); finalMat.uniforms.tAO.value = aoRT.texture; }
-    else finalMat.uniforms.tAO.value = whiteTex;
     R.setRenderTarget(null); R.clear(); R.render(fsMesh, fsCam);
   }
-  const whiteTex = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); whiteTex.needsUpdate = true;
+
+  // The very first frame has to hand every shader to the graphics card and upload every model and texture. Done in one go that stops the
+  // page for a long moment, so it is drawn in parts, each on its own turn of the event loop: first the depth pass and contact shading,
+  // then the scene a few materials at a time. Nothing is on screen yet. The caller draws the real first frame afterwards.
+  async function warm(pause, parts = 10) {
+    const meshes = [], groups = new Map();
+    scene.traverse(o => { if ((o.isMesh || o.isLine || o.isPoints) && o.visible && o.material && !Array.isArray(o.material)) { meshes.push(o); if (!groups.has(o.material)) groups.set(o.material, groups.size % parts); } });
+    try {
+      frameId++; scene.updateMatrixWorld(); cam.layers.mask = MASK.main;
+      if (tier.post && GU.uAO.value > 0.01) { depthPass(); await pause(); n8.render(R, aoRT, null, 0, false); await pause(); }
+      for (let i = 0; i < parts; i++) {
+        for (const o of meshes) o.visible = groups.get(o.material) === i;
+        cam.layers.mask = MASK.main; R.shadowMap.needsUpdate = !!(sunLight && sunLight.visible && sunLight.castShadow);
+        R.setRenderTarget(tier.post ? beauty : ldr); R.clear(); R.render(scene, cam);
+        await pause();
+      }
+    } catch (e) { console.warn('studio: warm-up', e); } finally { for (const o of meshes) o.visible = true; R.setRenderTarget(null); R.shadowMap.needsUpdate = false; dirty.ao = dirty.shadow = true; }
+  }
+  // How long one whole frame really takes on this device, start to finish, with every pass (milliseconds). Waits for the graphics card.
+  const px1 = new Uint8Array(4);
+  function cost() {
+    try {
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px1); // let anything still queued finish first
+      const t = performance.now(); dirty.ao = dirty.shadow = true; render(0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px1);
+      return performance.now() - t;
+    } catch (e) { return 0; }
+  }
 
   function setTier(name) {
     if (!TIERS[name] || name === tierName) return false;
     tierName = name; tier = TIERS[name]; build();
-    scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });
+    scene.traverse(ob => { if (ob.material) for (const m of [].concat(ob.material)) m.needsUpdate = true; });
     stage.onTier && stage.onTier(tier, tierName);
     return true;
   }
-  // Build every shader program without blocking the page: the browser compiles them in the background and we wait for the lot.
+  // Build every shader program without blocking the page: the browser compiles them in the background, all at once, and we wait for the lot.
+  // That covers the materials, and also the roles the same objects play in the other passes (shadow map, depth pass), the contact
+  // shading and the last pass. Anything left out here would be built during the first frame instead, with the page frozen meanwhile.
   // Programs depend on where they draw (the HDR target or the screen), so set that up the way a real frame would.
+  const N8Q = ['depthDownsampleQuad', 'effectShaderQuad', 'poissonBlurQuad', 'effectCompositerQuad'];
+  function passMeshes() { // the full-screen passes: the last pass and the contact shading's own steps
+    const out = [fsMesh];
+    for (const q of [...N8Q.map(k => n8[k]), n8.depthMipsSupported && n8.depthMipAtlas && n8.depthMipAtlas.quad]) if (q && q._mesh) out.push(q._mesh);
+    return out;
+  }
+  const allReady = () => R.info.programs.every(p => !p.isReady || p.isReady());
   async function compile(obj) {
     if (!R.compileAsync) return;
-    let p, p2;
-    try { R.setRenderTarget(tier.post ? beauty : null); p = R.compileAsync(obj || scene, cam, obj ? scene : null); if (!obj && tier.post) { R.setRenderTarget(null); p2 = R.compileAsync(fsMesh, fsCam); } } finally { R.setRenderTarget(null); }
-    await Promise.race([Promise.all([p, p2]), new Promise(r => setTimeout(r, 8000))]);
+    const root = obj || scene, jobs = [], seen = new Set();
+    const as = (o, m) => { const t = Object.create(o); t.material = m; t.children = []; return t; }; // the same object, seen with another material
+    try {
+      cam.layers.mask = MASK.main; R.setRenderTarget(tier.post ? beauty : ldr);
+      jobs.push(R.compileAsync(root, cam, obj ? scene : null));
+      root.traverse(o => {
+        if (!o.isMesh) return;
+        const L = o.layers.mask, want = [];
+        if (o.castShadow && o.customDepthMaterial) { const m = o.customDepthMaterial; if (!seen.has(m.uuid + (o.isSkinnedMesh ? 's' : ''))) m.side = o.material.side === THREE.DoubleSide ? THREE.DoubleSide : o.material.side === THREE.BackSide ? THREE.FrontSide : THREE.BackSide; want.push(m); } // the side the shadow pass will draw it with
+        if (tier.post) { if (L & MASK.front) want.push(depthFront); else if (L & MASK.double) want.push(depthDouble); else if (L & MASK.wire) want.push(depthWire); }
+        for (const m of want) {
+          const k = m.uuid + (o.isSkinnedMesh ? 's' : ''); if (seen.has(k)) continue;
+          seen.add(k); jobs.push(R.compileAsync(as(o, m), cam, scene));
+          // the shadow pass would otherwise pick its shader again from whichever object it happens to draw first; keep the one just built
+          if (m === shadowMat || m === shadowSkin) { const mp = R.properties.get(m); if (mp && mp.currentProgram) mp.__version = m.version; }
+        }
+      });
+      if (!obj) {
+        R.setRenderTarget(null);
+        if (tier.post) for (const m of passMeshes()) jobs.push(R.compileAsync(m, fsCam));
+        else if (ldr) jobs.push(R.compileAsync(copyMesh, fsCam));
+      }
+    } catch (e) { console.warn('studio: shader warm-up', e); } finally { R.setRenderTarget(null); }
+    const all = Promise.all(jobs).then(async () => { while (!allReady()) await new Promise(r => setTimeout(r, 8)); });
+    await Promise.race([all, new Promise(r => setTimeout(r, 8000))]);
   }
   const stage = {
-    R, scene, cam, size, resize, render, finalMat, compile,
+    R, scene, cam, size, resize, render, compile, warm, cost, adopt, U: GU, dirty, stats,
     get tier() { return tier; }, get tierName() { return tierName; }, setTier,
     lower() { return NEXT[tierName] ? setTier(NEXT[tierName]) : false; },
-    setExposure(e) { finalMat.uniforms.uExposure.value = e; R.toneMappingExposure = e; },
+    setExposure(e) { GU.uExposure.value = e; },
+    setSun(l) { sunLight = l; },
     get n8() { return n8; }, onTier: null,
   };
   build();

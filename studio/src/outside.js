@@ -6,6 +6,8 @@ import { box, cyl, sph, shade, bake } from './geo.js';
 import * as PL from './plants.js';
 import * as PR from './props.js';
 import { rng } from './rng.js';
+import { gradeHook, gradeKey } from './grade.js';
+import { LAYER } from './stage.js';
 import { X0, X1, Z0, Z1, ZE, GY, BAL, T, PI, ASSET, DOOR } from './config.js';
 
 const GROUND_PARS = /* glsl */`
@@ -15,57 +17,77 @@ float h21( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 
 float vnoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( h21( i ), h21( i + vec2( 1.0, 0.0 ) ), f.x ), mix( h21( i + vec2( 0.0, 1.0 ) ), h21( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }
 float fbm( vec2 p ) { float a = 0.5, s = 0.0; for ( int i = 0; i < 4; i ++ ) { s += a * vnoise( p ); p = p * 2.03 + 17.1; a *= 0.5; } return s; }
 `;
+// how far out a point is on the island (1 = its edge), in screen-aligned axes so the island can make room for the page's text
+const GROUND_EDGE = /* glsl */`
+	vec2 gP = vWp.xz;
+	float gN2 = fbm( gP * 2.1 + 5.0 );
+	vec2 gC = gP - uCenter;
+	float gU = dot( gC, uRight ), gV = dot( gC, vec2( uRight.y, - uRight.x ) );
+	vec2 gE = vec2( gU < 0.0 ? gU / uIsle.x : gU / uIsle.y, gV > 0.0 ? gV / uIsle.z : gV / uIsle.w );
+	float gEdge = length( gE ) + ( fbm( gP * 0.16 + 3.1 ) - 0.5 ) * 0.42 + ( gN2 - 0.5 ) * 0.06;
+`;
+// The ground covers the whole hero, but most of what it draws is either nothing (past the island) or only one kind of surface.
+// So: work out the edge first and stop where there is nothing to show; then only do the sand, the water or the street where each is.
+// Every branch is exact: it skips a term only where that term is multiplied by zero.
 const GROUND_COLOR = /* glsl */`
 {
-	vec2 p = vWp.xz;
-	float n1 = fbm( p * 0.33 ), n2 = fbm( p * 2.1 + 5.0 ), n3 = vnoise( p * 15.0 );
-	// sand, with soft wind ripples
-	vec3 sand = mix( vec3( 0.80, 0.65, 0.42 ), vec3( 0.91, 0.78, 0.55 ), n1 ) * ( 0.93 + 0.12 * n2 ) * ( 0.975 + 0.05 * n3 );
-	sand *= 1.0 + 0.03 * sin( ( p.x * 0.7 + p.y * 0.35 + n1 * 7.0 ) * 8.0 );
-	// the shore breathes in and out
-	float shore = -9.4 + sin( p.x * 0.19 + 1.0 ) * 0.7 + ( n1 - 0.5 ) * 1.6 - max( 0.0, - p.x - 1.0 ) * 0.22;
-	float swash = sin( uTime * 0.5 + p.x * 0.13 ) * 0.5 + sin( uTime * 0.23 + p.x * 0.31 ) * 0.2;
-	float dz = p.y - ( shore + swash );
-	float wet = smoothstep( 2.4, 0.0, p.y - shore + 0.75 );
-	sand = mix( sand, sand * vec3( 0.66, 0.63, 0.6 ), wet * 0.85 );
-	float depth = clamp( - dz / 13.0, 0.0, 1.0 );
-	vec3 water = mix( vec3( 0.40, 0.80, 0.76 ), vec3( 0.09, 0.47, 0.70 ), pow( depth, 0.5 ) );
-	water = mix( water, vec3( 0.05, 0.33, 0.60 ), smoothstep( 0.45, 1.0, depth ) );
-	water *= 0.94 + 0.12 * fbm( p * vec2( 0.5, 1.4 ) + vec2( 0.0, uTime * 0.12 ) );
-	float ph = ( - dz ) * 0.46 + uTime * 0.42 + ( fbm( p * vec2( 0.22, 0.5 ) ) - 0.5 ) * 3.4;
-	float band = pow( max( 0.0, sin( ph ) ), 10.0 ) * smoothstep( 12.5, 0.6, - dz );
-	float lace = smoothstep( 0.3, 0.72, fbm( p * 2.6 + vec2( 0.0, uTime * 0.25 ) ) );
-	float edgeFoam = smoothstep( 0.55, 0.0, - dz );
-	float foam = clamp( band * ( 0.35 + 0.65 * lace ) + edgeFoam * ( 0.5 + 0.5 * lace ), 0.0, 1.0 );
-	water = mix( water, vec3( 1.0 ), foam * 0.94 );
-	water = mix( water, water * vec3( 0.5, 0.56, 0.7 ), uWaterDark );
-	gWater = smoothstep( 0.04, -0.04, dz );
-	vec3 col = mix( sand, water, gWater );
-	// street side: grass strip, sidewalk, curb, street
-	float gz = p.y;
-	vec3 grass = mix( vec3( 0.36, 0.52, 0.23 ), vec3( 0.55, 0.67, 0.31 ), n2 ) * ( 0.88 + 0.24 * n3 );
-	col = mix( col, grass, smoothstep( 7.0, 7.22, gz + ( n2 - 0.5 ) * 0.4 ) );
-	vec3 walk = vec3( 0.80, 0.78, 0.73 ) * ( 0.94 + 0.08 * n2 );
-	walk *= 1.0 - 0.22 * smoothstep( 0.02, 0.0, abs( fract( p.x / 1.5 + 0.5 ) - 0.5 ) * 1.5 );
-	col = mix( col, walk, smoothstep( 8.38, 8.42, gz ) );
-	col = mix( col, vec3( 0.87, 0.86, 0.83 ), smoothstep( 10.0, 10.02, gz ) );
-	vec3 road = vec3( 0.40, 0.41, 0.43 ) * ( 0.9 + 0.16 * n2 ) * ( 0.96 + 0.06 * n3 );
-	road = mix( road, vec3( 0.93, 0.87, 0.62 ), step( abs( gz - 13.6 ), 0.065 ) * step( fract( p.x / 3.2 ), 0.5 ) );
-	road = mix( road, vec3( 0.9, 0.9, 0.88 ), step( abs( gz - 10.75 ), 0.05 ) );
-	col = mix( col, road, smoothstep( 10.2, 10.22, gz ) );
-	// the island's edge, in screen-aligned axes so it can make room for the page's text
-	vec2 c = p - uCenter;
-	float u = dot( c, uRight ), v = dot( c, vec2( uRight.y, - uRight.x ) );
-	vec2 e = vec2( u < 0.0 ? u / uIsle.x : u / uIsle.y, v > 0.0 ? v / uIsle.z : v / uIsle.w );
-	float edge = length( e ) + ( fbm( p * 0.16 + 3.1 ) - 0.5 ) * 0.42 + ( n2 - 0.5 ) * 0.06;
-	float mask = smoothstep( 1.0, 0.8, edge );
+	${GROUND_EDGE}
+	float mask = smoothstep( 1.0, 0.8, gEdge );
 	// survey contours carry on past the edge and fade
-	float hgt = fbm( p * 0.085 + 11.0 ) * 9.0;
+	float hgt = fbm( gP * 0.085 + 11.0 ) * 9.0;
 	float fw = fwidth( hgt );
 	float line = 1.0 - smoothstep( 0.0, 1.6, abs( fract( hgt ) - 0.5 ) / max( fw, 1e-4 ) );
-	float lineA = line * uLines * smoothstep( 1.95, 1.0, edge ) * ( 1.0 - mask );
+	float lineA = line * uLines * smoothstep( 1.95, 1.0, gEdge ) * ( 1.0 - mask );
+	float gAlpha = max( mask, lineA );
+	if ( gAlpha <= 0.0 ) discard; // nothing of the ground to show here
+	vec3 col = vec3( 0.0 );
+	if ( mask > 0.0 ) {
+		vec2 p = gP;
+		float n2 = gN2, n3 = vnoise( p * 15.0 ), gz = p.y;
+		if ( gz < 7.42 ) {
+			float n1 = fbm( p * 0.33 );
+			// sand, with soft wind ripples
+			vec3 sand = mix( vec3( 0.80, 0.65, 0.42 ), vec3( 0.91, 0.78, 0.55 ), n1 ) * ( 0.93 + 0.12 * n2 ) * ( 0.975 + 0.05 * n3 );
+			sand *= 1.0 + 0.03 * sin( ( p.x * 0.7 + p.y * 0.35 + n1 * 7.0 ) * 8.0 );
+			// the shore breathes in and out
+			float shore = -9.4 + sin( p.x * 0.19 + 1.0 ) * 0.7 + ( n1 - 0.5 ) * 1.6 - max( 0.0, - p.x - 1.0 ) * 0.22;
+			float swash = sin( uTime * 0.5 + p.x * 0.13 ) * 0.5 + sin( uTime * 0.23 + p.x * 0.31 ) * 0.2;
+			float dz = p.y - ( shore + swash );
+			float wet = smoothstep( 2.4, 0.0, p.y - shore + 0.75 );
+			sand = mix( sand, sand * vec3( 0.66, 0.63, 0.6 ), wet * 0.85 );
+			gWater = smoothstep( 0.04, -0.04, dz );
+			col = sand;
+			if ( gWater > 0.0 ) {
+				float depth = clamp( - dz / 13.0, 0.0, 1.0 );
+				vec3 water = mix( vec3( 0.40, 0.80, 0.76 ), vec3( 0.09, 0.47, 0.70 ), pow( depth, 0.5 ) );
+				water = mix( water, vec3( 0.05, 0.33, 0.60 ), smoothstep( 0.45, 1.0, depth ) );
+				water *= 0.94 + 0.12 * fbm( p * vec2( 0.5, 1.4 ) + vec2( 0.0, uTime * 0.12 ) );
+				float ph = ( - dz ) * 0.46 + uTime * 0.42 + ( fbm( p * vec2( 0.22, 0.5 ) ) - 0.5 ) * 3.4;
+				float band = pow( max( 0.0, sin( ph ) ), 10.0 ) * smoothstep( 12.5, 0.6, - dz );
+				float lace = smoothstep( 0.3, 0.72, fbm( p * 2.6 + vec2( 0.0, uTime * 0.25 ) ) );
+				float edgeFoam = smoothstep( 0.55, 0.0, - dz );
+				float foam = clamp( band * ( 0.35 + 0.65 * lace ) + edgeFoam * ( 0.5 + 0.5 * lace ), 0.0, 1.0 );
+				water = mix( water, vec3( 1.0 ), foam * 0.94 );
+				water = mix( water, water * vec3( 0.5, 0.56, 0.7 ), uWaterDark );
+				col = mix( sand, water, gWater );
+			}
+		}
+		if ( gz > 6.8 ) {
+			// street side: grass strip, sidewalk, curb, street
+			vec3 grass = mix( vec3( 0.36, 0.52, 0.23 ), vec3( 0.55, 0.67, 0.31 ), n2 ) * ( 0.88 + 0.24 * n3 );
+			col = mix( col, grass, smoothstep( 7.0, 7.22, gz + ( n2 - 0.5 ) * 0.4 ) );
+			vec3 walk = vec3( 0.80, 0.78, 0.73 ) * ( 0.94 + 0.08 * n2 );
+			walk *= 1.0 - 0.22 * smoothstep( 0.02, 0.0, abs( fract( p.x / 1.5 + 0.5 ) - 0.5 ) * 1.5 );
+			col = mix( col, walk, smoothstep( 8.38, 8.42, gz ) );
+			col = mix( col, vec3( 0.87, 0.86, 0.83 ), smoothstep( 10.0, 10.02, gz ) );
+			vec3 road = vec3( 0.40, 0.41, 0.43 ) * ( 0.9 + 0.16 * n2 ) * ( 0.96 + 0.06 * n3 );
+			road = mix( road, vec3( 0.93, 0.87, 0.62 ), step( abs( gz - 13.6 ), 0.065 ) * step( fract( p.x / 3.2 ), 0.5 ) );
+			road = mix( road, vec3( 0.9, 0.9, 0.88 ), step( abs( gz - 10.75 ), 0.05 ) );
+			col = mix( col, road, smoothstep( 10.2, 10.22, gz ) );
+		}
+	}
 	diffuseColor.rgb = mix( uInk, col, mask );
-	diffuseColor.a = max( mask, lineA );
+	diffuseColor.a = gAlpha;
 }
 `;
 
@@ -80,10 +102,14 @@ export function buildOutside(scene, hooks = {}) {
       .replace('void main() {', 'float gWater = 0.0;\nvoid main() {')
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + GROUND_COLOR)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = mix( roughnessFactor, 0.2, gWater );');
+    gradeHook(sh);
   };
-  gm.customProgramCacheKey = () => 'ground1';
+  gm.customProgramCacheKey = () => 'ground2' + gradeKey();
   const geo = new THREE.PlaneGeometry(90, 90); geo.rotateX(-PI / 2);
-  const ground = new THREE.Mesh(geo, gm); ground.position.set(0, GY, -6); ground.receiveShadow = true; ground.renderOrder = -1; out.add(ground);
+  const ground = new THREE.Mesh(geo, gm); ground.position.set(0, GY, -6); ground.receiveShadow = true; ground.renderOrder = -1; ground.layers.set(LAYER.NODEPTH); out.add(ground);
+  // its stand-in for the depth pass: the same plane, drawn with the depth pass's own simple material
+  const gd = new THREE.MeshBasicMaterial({ colorWrite: false });
+  const groundDepth = new THREE.Mesh(geo, gd); groundDepth.position.copy(ground.position); groundDepth.layers.set(LAYER.PRE); groundDepth.frustumCulled = false; out.add(groundDepth);
 
   const things = new THREE.Group(); out.add(things);
   const r = rng(202);
