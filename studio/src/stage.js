@@ -254,31 +254,59 @@ export function createStage(canvas, hero) {
   // the switch froze the page for a second or more, on exactly the devices that are already struggling. So: build them in the background
   // first, the way the light pipeline will ask for them, keep drawing as before meanwhile, and switch once they are all ready.
   let lowering = null;
+  const SPARE = 1 << 7; // a layer nothing else uses, to single out a few objects for one draw
   function lowerSoon() {
     const next = NEXT[tierName];
     if (!next) return Promise.resolve(false);
     if (lowering) return lowering;
     if (TIERS[next].post === tier.post || !R.compileAsync) return Promise.resolve(setTier(next));
-    const from = tierName, to = TIERS[next];
-    const shadowType = t => (t.pcss ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap);
-    const touch = () => scene.traverse(ob => { if (ob.material) for (const m of [].concat(ob.material)) m.needsUpdate = true; });
+    const from = tierName, cur = tier, to = TIERS[next];
+    const as = t => { setDirect(!t.post); R.shadowMap.type = t.pcss ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; };
+    const mats = () => { const out = new Set(); scene.traverse(ob => { if (ob.material) for (const m of [].concat(ob.material)) out.add(m); }); return out; };
+    const progOf = new Map(); // material → the shader it will use on the light pipeline
     try {
-      setDirect(!to.post); R.shadowMap.type = shadowType(to);
-      cam.layers.mask = MASK.main; R.setRenderTarget(null);
+      as(to); cam.layers.mask = MASK.main; R.setRenderTarget(null);
       R.compile(scene, cam); R.compile(copyMesh, fsCam);
+      for (const m of mats()) { const mp = R.properties.get(m); if (mp && mp.currentProgram) progOf.set(m, mp.currentProgram.id); }
     } catch (e) { console.warn('studio: shader warm-up', e); } finally {
       // back to how things were: every material picks its current shader again (already built, so that costs nothing)
-      setDirect(!tier.post); R.shadowMap.type = shadowType(tier); R.setRenderTarget(null); touch();
+      as(cur); R.setRenderTarget(null); for (const m of mats()) m.needsUpdate = true;
     }
-    const t0 = performance.now();
-    lowering = new Promise(done => {
-      const wait = () => {
-        if (tierName !== from) { lowering = null; done(false); } // something else changed the quality meanwhile
-        else if (allReady() || performance.now() - t0 > 6000) { lowering = null; done(setTier(next)); }
-        else setTimeout(wait, 24);
-      };
-      setTimeout(wait, 24);
-    });
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    const live = () => tierName === from && !gl.isContextLost(); // false once something else has changed the quality meanwhile
+    const run = async () => {
+      const t0 = performance.now();
+      while (live() && !allReady() && performance.now() - t0 < 6000) await sleep(24);
+      // The graphics driver only finishes a shader when something is first drawn with it, and that is the slowest part. So draw with the new
+      // shaders now, one shader at a time between frames, into a tiny hidden target of the same kind the light pipeline draws into.
+      // The picture on screen is not touched and keeps moving.
+      if (live() && !canvasAA) {
+        const tiny = new THREE.WebGLRenderTarget(8, 8, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, samples: 4, colorSpace: THREE.LinearSRGBColorSpace });
+        try {
+          for (const id of new Set(progOf.values())) {
+            if (!live() || performance.now() - t0 > 12000) break;
+            const picked = [], used = new Set();
+            scene.traverse(o => { const m = o.material; if ((o.isMesh || o.isLine || o.isPoints) && o.visible && m && !Array.isArray(m) && progOf.get(m) === id) { picked.push(o); used.add(m); } });
+            if (!picked.length) continue;
+            try {
+              as(to); for (const m of used) m.needsUpdate = true; for (const o of picked) o.layers.mask |= SPARE;
+              cam.layers.mask = SPARE; R.shadowMap.needsUpdate = false; R.setRenderTarget(tiny); R.render(scene, cam);
+            } finally {
+              for (const o of picked) o.layers.mask &= ~SPARE; cam.layers.mask = MASK.main;
+              as(cur); for (const m of used) m.needsUpdate = true; R.setRenderTarget(null);
+            }
+            stats.pre = (stats.pre || 0) + 1;
+            // wait for the graphics card to get through that before the next one, without holding the page up
+            const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+            for (let i = 0; i < 100; i++) { await sleep(10); const r = gl.clientWaitSync(f, 0, 0); if (r !== gl.TIMEOUT_EXPIRED) break; }
+            gl.deleteSync(f);
+          }
+        } catch (e) { console.warn('studio: warm-up', e); } finally { tiny.dispose(); }
+      }
+      lowering = null;
+      return live() ? setTier(next) : false;
+    };
+    lowering = run().catch(e => { console.warn('studio: step down', e); lowering = null; return tierName === from ? setTier(next) : false; });
     return lowering;
   }
   const stage = {
