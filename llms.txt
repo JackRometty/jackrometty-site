@@ -13,8 +13,8 @@ Education: BS, Industrial Design, Iowa State University (2017 to 2020).
 - Accenture Song (formerly BVA): Senior UX designer, 2021 to 2023
 - Workiva: UX design intern, 2020 to 2021
 
-## Clients
-Best Buy, SKIMS, Spanx, Stanley, WWE, Liquid I.V., Torani, Black Rifle Coffee, NOBULL, Pit Viper, Exploding Kittens, Ancient Nutrition, Grundéns, Marine Layer, Suja Organic, TileBar, Al's Sporting Goods, IMAGE Skincare, Crepe Erase, The Human Bean, Ascent, Foxcroft NYC, Ralliant, Streamside, NeuroGum, Overlake, BYLT, Super Sod, Felina, Carneros Healthcare, VersaNet, Swipeflow, third
+## Selected clients
+Best Buy, SKIMS, Spanx, Stanley, WWE, Liquid I.V., Torani, Black Rifle Coffee, NOBULL, Pit Viper, Exploding Kittens, Ancient Nutrition, Grundéns, Marine Layer, Suja Organic, Al's Sporting Goods, Ascent Protein, Foxcroft NYC, Streamside, NeuroGum, BYLT, third e-commerce
 
 ## Selected case studies
 - Aeroflow Health (Enterprise · AI · 2026): Turning a sprawling VBA and Excel system into an AI-assisted web app. A whole operations team runs on it, so the rebuild has to happen without stopping the work. The public summary covers the approach; the details are under NDA.

@@ -71,6 +71,8 @@ img{max-width:100%;display:block}
 .clients{margin-top:44px;padding-top:18px;border-top:1px solid var(--rule)}
 .clients h3{font:500 14px var(--mono);color:var(--muted);margin-bottom:8px}
 .clients p{color:var(--ink2);line-height:1.9}
+.clients p.big{color:var(--ink);font-size:19px;font-weight:500;line-height:1.7;margin-bottom:4px}
+.clients span{white-space:nowrap}
 
 /* about */
 .about{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:24px 48px}
