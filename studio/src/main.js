@@ -41,6 +41,13 @@ async function boot() {
   lap('outside'); await idle(); PL = performance.now(); const light = createLight(stage); lap('light');
   const life = createLife({ scene, cam, room, hero, canvas, reduced: still.matches });
   const screens = createScreens(room); lap('life');
+  // Lamps live at the top of the scene, not inside the furniture that drops in. A light that appears or disappears forces every
+  // shader to be rebuilt, which made the load heavy at night; this way the set of lights never changes during the intro.
+  const lampList = [];
+  for (const l of [room.lamps.floor, room.lamps.desk, room.lamps.shelf, room.lamps.balcony, room.lamps.tree, room.lamps.kitchen, screens.glow]) {
+    if (!l || !l.isLight) continue; let host = null; for (let p = l.parent; p; p = p.parent) { const it = room.items.find(i => i.g === p); if (it) { host = it.g; break; } }
+    scene.updateMatrixWorld(true); scene.attach(l); l.userData.host = host; l.userData.base = 0; lampList.push(l);
+  }
 
   /* ---------- camera: a fixed three-quarter view that fits the model into its part of the hero ---------- */
   const FIT = [];
@@ -109,7 +116,7 @@ async function boot() {
   }
   light.onChange(S => {
     const k = S.lamps, L = room.lamps;
-    const on = k > 0.02, set = (l, v) => { if (!l) return; l.intensity = v; l.visible = v > 0.01; };
+    const on = k > 0.02, set = (l, v) => { if (!l) return; l.userData.base = v; l.intensity = v; l.visible = v > 0.01; };
     set(L.floor, 6 * k); set(L.desk, 2.2 * k); set(L.shelf, 2.0 * k); set(L.balcony, 2.6 * k); set(L.tree, 4.2 * k); set(L.kitchen, 2.4 * k); screens.setLamps(on);
     M.bulb.emissiveIntensity = 0.15 + 3.2 * k; M.shadeLamp.emissiveIntensity = 0.05 + 1.5 * k; M.string.emissiveIntensity = 0.1 + 3.4 * k; if (L.treeBulbs) L.treeBulbs.emissiveIntensity = 0.9 + 3 * k;
     screens.setNight(S.night);
@@ -149,12 +156,13 @@ async function boot() {
     const t = (INTRO.t += dt);
     INTRO.cam = ease(clamp((t - 0.35) / 3.4, 0, 1));
     if (t > 1.9) hero.classList.remove('intro');
+    for (const l of lampList) if (l.userData.host && l !== screens.glow) l.intensity = l.userData.host.visible ? l.userData.base : 0; // a lamp switches on when its furniture lands
     for (const it of drops) { const u = clamp((t - it.at) / 0.62, 0, 1); if (u <= 0) continue; it.g.visible = true; const flat = it.id === 'rug' || it.id === 'runner'; it.g.position.y = it.y + (1 - bounce(u)) * (flat ? 0.5 : 1.7); const s = flat ? lerp(0.6, 1, back(u)) : 1; it.g.scale.set(s, 1, s); }
     for (const p of room.plants) { const f = p.userData.foliage; if (!f) continue; let par = p, at = 2.3; while (par) { const it = drops.find(d => d.g === par); if (it) { at = it.at + 0.5; break; } par = par.parent; } const u = clamp((t - at) / 0.8, 0, 1); f.scale.setScalar(Math.max(0.001, back(u))); }
     for (const p of outside.palms) { if (p.userData.grow != null) continue; const u = clamp((t - 2.5 - (p.position.x + 10) * 0.03) / 1.1, 0, 1); p.scale.setScalar(Math.max(0.001, back(u))); }
     outside.U.uIsle.value.copy(isle).multiplyScalar(lerp(0.3, 1, ease(clamp((t - 0.6) / 3.2, 0, 1))));
     if (!INTRO.dog && t > 3.3 && dogOK) { INTRO.dog = true; dogEnter(); }
-    if (t > 5.2 && INTRO.dog) { INTRO.done = true; INTRO.cam = 1; for (const it of drops) { it.g.visible = true; it.g.position.y = it.y; it.g.scale.set(1, 1, 1); } for (const p of room.plants) p.userData.foliage && p.userData.foliage.scale.setScalar(1); for (const p of outside.palms) if (p.userData.grow == null) p.scale.setScalar(1); outside.U.uIsle.value.copy(isle); note.show(); }
+    if (t > 5.2 && INTRO.dog) { INTRO.done = true; INTRO.cam = 1; for (const it of drops) { it.g.visible = true; it.g.position.y = it.y; it.g.scale.set(1, 1, 1); } for (const p of room.plants) p.userData.foliage && p.userData.foliage.scale.setScalar(1); for (const p of outside.palms) if (p.userData.grow == null) p.scale.setScalar(1); outside.U.uIsle.value.copy(isle); for (const l of lampList) if (l !== screens.glow) l.intensity = l.userData.base; note.show(); }
     else if (t > 6.5 && !INTRO.dog) INTRO.dog = true; // his model is still on its way: finish without him, he runs in when it lands
   }
   function dogEnter() { const d = life.dog; d.x = room.spots.door.x; d.z = room.spots.door.z; d.y = 0; d.r = d.tr = PI; d.g.visible = true; life.B.lie = false; life.hold(false); life.visitDad(); }

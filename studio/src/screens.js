@@ -45,6 +45,6 @@ export function createScreens(room) {
       monT += dt; step += dt; if (step > 0.32) { step = 0; row++; drawMon(); }
       glow.intensity = glow.visible ? 1.5 * night * (0.92 + 0.08 * Math.sin(tvT * 3)) : 0;
     },
-    setNight(n) { night = n; }, setLamps(on) { glow.visible = on; }, next() { tvI++; tvT = 0; drawTV(); },
+    glow, setNight(n) { night = n; }, setLamps(on) { glow.visible = on; }, next() { tvI++; tvT = 0; drawTV(); },
   };
 }
