@@ -250,10 +250,41 @@ export function createStage(canvas, hero) {
     const all = Promise.all(jobs).then(async () => { while (!allReady()) await new Promise(r => setTimeout(r, 8)); });
     await Promise.race([all, new Promise(r => setTimeout(r, 8000))]);
   }
+  // Stepping down from the full pipeline to the light one needs a different shader for every material. Building those at the moment of
+  // the switch froze the page for a second or more, on exactly the devices that are already struggling. So: build them in the background
+  // first, the way the light pipeline will ask for them, keep drawing as before meanwhile, and switch once they are all ready.
+  let lowering = null;
+  function lowerSoon() {
+    const next = NEXT[tierName];
+    if (!next) return Promise.resolve(false);
+    if (lowering) return lowering;
+    if (TIERS[next].post === tier.post || !R.compileAsync) return Promise.resolve(setTier(next));
+    const from = tierName, to = TIERS[next];
+    const shadowType = t => (t.pcss ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap);
+    const touch = () => scene.traverse(ob => { if (ob.material) for (const m of [].concat(ob.material)) m.needsUpdate = true; });
+    try {
+      setDirect(!to.post); R.shadowMap.type = shadowType(to);
+      cam.layers.mask = MASK.main; R.setRenderTarget(null);
+      R.compile(scene, cam); R.compile(copyMesh, fsCam);
+    } catch (e) { console.warn('studio: shader warm-up', e); } finally {
+      // back to how things were: every material picks its current shader again (already built, so that costs nothing)
+      setDirect(!tier.post); R.shadowMap.type = shadowType(tier); R.setRenderTarget(null); touch();
+    }
+    const t0 = performance.now();
+    lowering = new Promise(done => {
+      const wait = () => {
+        if (tierName !== from) { lowering = null; done(false); } // something else changed the quality meanwhile
+        else if (allReady() || performance.now() - t0 > 6000) { lowering = null; done(setTier(next)); }
+        else setTimeout(wait, 24);
+      };
+      setTimeout(wait, 24);
+    });
+    return lowering;
+  }
   const stage = {
     R, scene, cam, size, resize, render, compile, warm, cost, adopt, U: GU, dirty, stats,
     get tier() { return tier; }, get tierName() { return tierName; }, setTier,
-    lower() { return NEXT[tierName] ? setTier(NEXT[tierName]) : false; },
+    lower() { return NEXT[tierName] ? setTier(NEXT[tierName]) : false; }, lowerSoon,
     setExposure(e) { GU.uExposure.value = e; },
     setSun(l) { sunLight = l; },
     get n8() { return n8; }, onTier: null,

@@ -214,7 +214,7 @@ async function boot() {
   });
 
   /* ---------- the loop: only while the hero is on screen ---------- */
-  let visible = true, seen = 1, lost = false, running = false, manual = !!window.__studioManual, started = false, ready = false, last = 0, time = 0, slow = 0.016, frames = 0, liveT = 0, shown = false;
+  let visible = true, seen = 1, lost = false, running = false, stepping = false, stall = 0, manual = !!window.__studioManual, started = false, ready = false, last = 0, time = 0, slow = 0.016, frames = 0, liveT = 0, shown = false;
   // Shadows and contact shading only change when something moves, so they are not redrawn on every frame:
   //   load-in (everything flying): both, every frame.
   //   Apollo, the ball or Jack on the move: shadows every frame; contact shading 30 times a second (it is soft, and one frame late cannot be seen).
@@ -252,7 +252,18 @@ async function boot() {
     // If frames keep arriving slowly, the device may not be keeping up: step the quality down once or twice. But frames also arrive slowly
     // when the browser itself holds them back (low power mode, a covered window), and stepping down then would cost quality for nothing.
     // So before stepping down, time one whole frame directly, and only act if the frame itself is the slow part.
-    if (++frames > 6 && raw < 0.5) { slow = slow * 0.9 + raw * 0.1; if (frames > 26 && slow > 0.036) { slow = 0.016; frames = 0; const ms = Math.min(stage.cost(), stage.cost()); if (ms > 26 && stage.lower()) console.info('studio: lighter quality,', stage.tierName); else frames = -240; } }
+    // A single very long gap is a pause (another tab, a sleeping laptop) and is ignored; several in a row get the same timed check.
+    if (!stepping) {
+      let check = false;
+      if (raw < 0.5) { stall = 0; if (++frames > 6) { slow = slow * 0.9 + raw * 0.1; check = frames > 26 && slow > 0.036; } }
+      else if (++stall >= 3 && frames >= 0) check = true;
+      if (check) {
+        slow = 0.016; frames = 0; stall = 0;
+        let ms = stage.cost(); if (ms <= 250) ms = Math.min(ms, stage.cost());
+        if (ms > 26) { stepping = true; stage.lowerSoon().then(ok => { stepping = false; slow = 0.016; frames = 0; last = performance.now(); if (ok) console.info('studio: lighter quality,', stage.tierName); }, () => { stepping = false; }); }
+        else frames = -240;
+      }
+    }
     if ((liveT += dt) > 30) { liveT = 0; applyLive(); }
   }
   function setRun() { const want = ready && visible && !lost && !document.hidden && !manual; if (want && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); } else if (!want) running = false; }
