@@ -98,6 +98,17 @@ async function boot() {
   /* ---------- the real time and weather in Pacific Beach ---------- */
   const WX = { rise: 6.8, set: 16.8, t: null, code: null, cloud: 0, vis: 20000 };
   const WORD = c => c == null ? '' : c === 0 ? 'clear' : c <= 2 ? 'partly cloudy' : c === 3 ? 'overcast' : c <= 48 ? 'foggy' : c <= 57 ? 'drizzly' : c <= 67 ? 'rainy' : c <= 77 ? 'snowy?!' : c <= 82 ? 'showers' : 'stormy';
+  const CLOUD = 'M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 11.1 3.5 3.5 0 0 0 7 18z', LOW = '<path d="M9 20h8.5a3.5 3.5 0 0 0 .4-6.98A5 5 0 0 0 8.3 14.2 3 3 0 0 0 9 20z"/>', UP = `<path transform="translate(0 -4)" d="${CLOUD}"/>`;
+  const ICON = { // small line icons for the live tag, drawn in the text colour
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+    moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    partly: '<path d="M8 1.8v1.6M1.8 8h1.6M3.6 3.6l1.1 1.1M12.4 3.6l-1.1 1.1M5.3 9.6a3 3 0 0 1 5.5-2.8"/>' + LOW,
+    pnight: '<path d="M8.2 2.2a4.6 4.6 0 0 0 5.9 5.9 4.6 4.6 0 0 1-2 1.6M8.2 2.2a4.6 4.6 0 0 0-3 5.6"/>' + LOW,
+    cloud: `<path d="${CLOUD}"/>`,
+    fog: '<path d="M4 8h16M4 13h16M7 18h10"/>',
+    rain: UP + '<path d="M8 18v3M12 18v3M16 18v3"/>',
+    storm: UP + '<path d="M13 15.5l-3 3.5h4l-2 3"/>',
+  };
   const liveEl = document.getElementById('studio-live');
   let forced = null, rain = null;
   const NIGHT = new THREE.Color('#1b2130'), DUSK = new THREE.Color('#f3dfcd'), PAP = new THREE.Color(PAPER), bg = new THREE.Color();
@@ -112,7 +123,9 @@ async function boot() {
     const c = WX.code, fog = c === 45 || c === 48 || WX.vis < 3000, wet = c != null && ((c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95), gray = forced != null && !q.has('wx') ? 0 : (wet || fog ? 1 : clamp((WX.cloud - 55) / 40, 0, 1));
     light.set(hours, { rise: WX.rise, set: WX.set, gray, fog });
     setRain(wet && !q.has('dry'), c >= 63);
-    if (liveEl) { const hh = n.h % 12 || 12, ap = n.h < 12 ? 'AM' : 'PM'; if (!liveEl.firstChild) { liveEl.append(document.createElement('span'), Object.assign(document.createElement('span'), { className: 'sc-sky' })); } liveEl.firstChild.textContent = `${hh}:${String(n.m).padStart(2, '0')} ${ap}${WX.t != null ? ` · ${Math.round(WX.t)}°F` : ''}`; liveEl.lastChild.textContent = WX.t != null && WX.code != null ? `, ${WORD(WX.code)}` : ''; }
+    if (liveEl) { const hh = n.h % 12 || 12, ap = n.h < 12 ? 'AM' : 'PM'; if (!liveEl.firstChild) { liveEl.append(document.createElement('span'), Object.assign(document.createElement('span'), { className: 'sc-wx' })); } liveEl.firstChild.textContent = `${hh}:${String(n.m).padStart(2, '0')} ${ap}${WX.t != null ? ` · ${Math.round(WX.t)}°F` : ''}`;
+      const dark = hours < WX.rise || hours > WX.set, k = WX.t == null || c == null ? '' : c >= 95 ? 'storm' : wet ? 'rain' : fog ? 'fog' : c === 3 ? 'cloud' : c >= 1 ? (dark ? 'pnight' : 'partly') : (dark ? 'moon' : 'sun'), ic = liveEl.lastChild;
+      if (ic.dataset.k !== k) { ic.dataset.k = k; ic.innerHTML = k ? `<svg viewBox="0 0 24 24" role="img" aria-label="${WORD(c)}">${ICON[k]}</svg>` : ''; } }
   }
   light.onChange(S => {
     const k = S.lamps, L = room.lamps;

@@ -229,7 +229,8 @@ details p{margin-top:10px;color:var(--ink2);font-size:15.5px}
 .studio-card.thrown .sc-do{display:none}
 .studio-card.min{width:auto;padding:6px 11px}
 .studio-card.min .sc-more{max-height:0;margin-top:0;opacity:0;visibility:hidden;transition:max-height .45s cubic-bezier(.4,0,.2,1),opacity .3s,margin .45s,visibility 0s .45s}
-.studio-card.min .sc-from,.studio-card.min .sc-sky{display:none}
+.studio-card.min .sc-from{display:none}
+.studio-card .sc-wx svg{width:14px;height:14px;margin-left:5px;vertical-align:-2.5px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .studio-card.min .sc-now{flex-basis:auto;color:var(--red)}
 .studio-card.min .sc-now::before{content:"· "}
 .studio-card:hover{background:#fff}
