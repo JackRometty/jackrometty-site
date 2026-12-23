@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 
 const TVS = [
-  ['WORKBENCH', 'Mission Bay Daily', '#1f5d7a'], ['CASE STUDY', 'Aeroflow Health', '#3c5a46'], ['WORKBENCH', 'Blown: a San Diego surf atlas', '#2b4f8c'],
-  ['CASE STUDY', 'Workiva', '#4a3f6b'], ['WORKBENCH', 'North PB Weather', '#8a5a2b'], ['CASE STUDY', 'Go Bag', '#7a2f2a'],
-  ['WORKBENCH', 'La Jolla Cove Chat', '#245e5a'], ['CASE STUDY', 'Grundéns', '#2f4f5f'], ['WORKBENCH', 'Bay Records 2027', '#3d4a2a'],
-  ['CASE STUDY', 'Exploding Kittens', '#6b3a2a'], ['WORKBENCH', 'R2, my AI home base', '#33373d'], ['CASE STUDY', 'Ancient Nutrition', '#5a4a2e']];
+  ['WORKBENCH', 'Controller Jam', '#1f5d7a'], ['CASE STUDY', 'Aeroflow Health', '#3c5a46'], ['WORKBENCH', 'Apollo\'s Pictionary', '#2b4f8c'],
+  ['CASE STUDY', 'Workiva', '#4a3f6b'], ['WORKBENCH', 'Figma Asteroids', '#8a5a2b'], ['CASE STUDY', 'Go Bag', '#7a2f2a'],
+  ['WORKBENCH', 'Windansea riddles', '#245e5a'], ['CASE STUDY', 'Grundéns', '#2f4f5f'], ['WORKBENCH', 'Dream Airbnb listing', '#3d4a2a'],
+  ['CASE STUDY', 'Exploding Kittens', '#6b3a2a'], ['WORKBENCH', 'Tomato grow-bag tutorial', '#33373d'], ['CASE STUDY', 'Ancient Nutrition', '#5a4a2e']];
 const FONT = 'Archivo, system-ui, sans-serif', MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
 function wrapText(g, s, x, y, maxW, lh) { const w = s.split(' '); let line = ''; for (const word of w) { const t = line ? line + ' ' + word : word; if (g.measureText(t).width > maxW && line) { g.fillText(line, x, y); line = word; y += lh; } else line = t; } g.fillText(line, x, y); }
 

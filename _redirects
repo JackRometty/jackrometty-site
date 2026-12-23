@@ -1,4 +1,4 @@
 /robots/  /llms.txt  301
 /robots  /llms.txt  301
-/workbench/mission-bay-daily/*  /workbench/#mission-bay-daily  301
-/workbench/rig-explorer/*  /workbench/#rig-explorer  301
+/workbench/mission-bay-daily/*  /workbench/  301
+/workbench/rig-explorer/*  /workbench/  301
